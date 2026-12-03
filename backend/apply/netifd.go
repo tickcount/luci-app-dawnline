@@ -69,6 +69,13 @@ func options(srv *model.Server) []opt {
 		if k == "disable_cookies" {
 			v = ""
 		}
+		// The signature packets (I1-I5) are the devices' alone too: whoever starts a handshake sends them
+		// first, and the other end drops them unread. On the server they would go out before its own
+		// handshakes, from its port, and add nothing; AmneziaVPN's own server keeps them as a comment for
+		// its clients (amnezia-client, server_scripts/awg/configure_container.sh).
+		if signature[k] {
+			v = ""
+		}
 		o = append(o, opt{key: "awg_" + k, val: v})
 	}
 	off := opt{key: "disabled"}
@@ -78,6 +85,9 @@ func options(srv *model.Server) []opt {
 	}
 	return append(o, off, auto)
 }
+
+// signature is the disguise's values that are packets a device sends before its handshake.
+var signature = map[string]bool{"i1": true, "i2": true, "i3": true, "i4": true, "i5": true}
 
 // optsText is options as a log line's words (secrets masked, nothing as "-").
 func optsText(list []opt) string {

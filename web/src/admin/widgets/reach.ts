@@ -2,24 +2,21 @@
 // each its glass, its name and what it means now («through your router» / «their own connection», «1 network» /
 // «no access»). Two independent yes / no of which one is a must: the last one will not turn off (its row shakes,
 // goes back, and a line says why). While home is on, what of home sits in the same field block under its row,
-// after a hairline: the server's home networks as chips («and new ones» = all, future ones too), and for home-only
-// access the home services as chips and whose DNS answers as segments. The circle, where the server uses them, is
-// a row of its own under the block. No change is made on the spot: each waits for «Apply» on their page
-// (people/draft.ts); the mark beside the block's title says how many devices a change of access makes fetch again.
+// after a hairline: the server's home networks as chips («and new ones» = all, future ones too), and the home
+// services as chips (picked, they are all of the home that person reaches); whose DNS answers, as segments, only for somebody given home names before.
+// No change is made on the spot: each waits for «Apply» on their page (people/draft.ts); the mark beside the
+// block's title says how many devices a change of access makes fetch again.
 
 import type { Person } from '../../shared/types';
 import type { PersonPatch } from '../api';
 import { h, type Kid } from '../../portal/dom';
-import { openMenu } from '../../portal/ui/menu';
 import { fmt, plural } from '../../shared/i18n';
 import { accessLabel } from '../../shared/format';
 import { shake } from '../../shared/shake';
 import { ic } from '../ui/icons';
-import { glass } from '../ui/glass';
 import { tabs } from '../ui/tabs';
 import { reMark, switchRow } from '../ui/edit-rows';
-import { circleColor } from '../flows/circle';
-import { homeAccess } from '../servers/reach';
+import { homeAccess, pickedServices } from '../servers/reach';
 import { refetchCount } from '../people/refetch';
 import type { PersonCtx } from '../people/ctx';
 
@@ -58,14 +55,15 @@ export function reachFork(c: PersonCtx): HTMLElement {
     return put(c, _('Networks'), accessLabel(next), { access: next });
   };
   const nNets = p.home_nets?.length ? p.home_nets.filter((n) => nets.some((x) => x.dev === n)).length : nets.length;
+  // held to home services: they are all of the home that person reaches, so the line names them and no network
+  const held = pickedServices(p).length > 0 && !homeAccess(p);
   const homeSub = !home
     ? _('no access')
-    : [
-        nets.length ? plural(nNets, '%s network', '%s networks') : _('the home network'),
-        p.access === 'lan' && p.services?.length ? plural(p.services.length, '%s service', '%s services') : '',
-      ]
-        .filter(Boolean)
-        .join(' · ');
+    : held
+      ? plural(pickedServices(p).length, '%s service', '%s services')
+      : nets.length
+        ? plural(nNets, '%s network', '%s networks')
+        : _('the home network');
   const netRow: HTMLElement = switchRow(
     {
       title: _('Internet'),
@@ -128,8 +126,11 @@ export function reachFork(c: PersonCtx): HTMLElement {
       ),
     );
   }
-  if (p.access === 'lan' && svc.length) {
-    const picked = p.services ?? [];
+  // Home services are all of the home for whoever has them picked, with the internet through the tunnel or
+  // without it (somebody with the internet is then written in the form that can say so: servers/reach.ts homeForm)
+  if (home && svc.length) {
+    // in settings from before that form they count only for the home alone: beside the internet they are leftovers
+    const picked = pickedServices(p);
     rows.push(
       row(
         _('Services'),
@@ -154,6 +155,12 @@ export function reachFork(c: PersonCtx): HTMLElement {
         picked.length ? null : h('span', { class: 'kt-rnote' }, _('none picked: the whole home network')),
       ),
     );
+  }
+  // Whose DNS answers is a choice of the past: a home-only device keeps its own DNS. The row stays for somebody
+  // who was given home names before, until they are moved off them (the router's answer, not the waiting change:
+  // the row must not go from under the hand that changed it).
+  const names = c.st.people.find((x) => x.id === p.id)?.dns_mode === 'home' || p.dns_mode === 'home';
+  if (p.access === 'lan' && names) {
     rows.push(
       wideRow(
         _('Names'),
@@ -174,39 +181,6 @@ export function reachFork(c: PersonCtx): HTMLElement {
       ),
     );
   }
-  // the circle: a row of its own under home's block (it is not part of home)
-  let circleRow: HTMLElement | null = null;
-  const circles = c.st.circles.filter((x) => x.server === p.server);
-  if (srv?.mesh === 'circles' && homeAccess(p) && circles.length) {
-    const cur = circles.find((x) => x.id === p.circle);
-    const pill = h(
-      'button',
-      { type: 'button', class: 'pill-link kt-circle', 'aria-haspopup': 'menu' },
-      // the circle's own colour, as the settings' circles show it; none: grey
-      h('i', { class: 'kt-cdot', style: cur ? `background:${circleColor(cur)}` : null }),
-      cur?.name ?? _('No circle'),
-      ic('chevron'),
-    );
-    pill.addEventListener('click', () =>
-      openMenu(
-        pill,
-        [{ id: '', name: _('No circle') }, ...circles].map((x) => ({
-          label: x.name,
-          icon: x.id === (p.circle ?? '') ? 'check' : 'people',
-          run: () => void c.patch({ circle: x.id }, fmt(_('%s: %s'), _('Circle'), x.name)),
-        })),
-        _('Circle'),
-      ),
-    );
-    // a row as the switch rows above are: its glass, its name, its value at the end
-    circleRow = h(
-      'div',
-      { class: 'kt-rcircle' },
-      glass('people', cur ? 'blue' : 'grey'),
-      h('b', {}, _('Circle')),
-      c.write ? pill : h('span', { class: 'kt-rc-v' }, cur?.name ?? _('No circle')),
-    );
-  }
   return h(
     'div',
     { class: 'card kt-reach', role: 'group', 'aria-label': _('What they reach') },
@@ -214,6 +188,5 @@ export function reachFork(c: PersonCtx): HTMLElement {
     // home and what of it: one field block, the details after a hairline
     h('div', { class: `kt-rhome${rows.length ? ' more' : ''}` }, homeRow, rows.length ? h('div', { class: 'kt-rrows' }, ...rows) : null),
     bad,
-    circleRow,
   );
 }

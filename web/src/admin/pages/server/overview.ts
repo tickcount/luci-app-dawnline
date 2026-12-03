@@ -22,7 +22,7 @@ import type { ServerCtx } from '../../pages/settings/ctx';
 import type { OverviewCtx } from '../../pages/overview/ctx';
 import { nowCard, type NowCard } from '../../pages/overview/now';
 import { waitActions, waitList } from '../../pages/overview/waiting';
-import { checkSection } from '../../pages/settings/check';
+import { checkSection, reachKey, reachRows } from '../../pages/settings/check';
 import type { ServerPart as Part } from '../../shell/routes';
 import { putChildren } from '../../../portal/ui/put';
 
@@ -49,6 +49,7 @@ export class ServerOverview {
   private now: NowCard;
   private meter = new LiveMeter();
   private checkKey = '';
+  private reachKey = '';
   /** What the last drawing read (see update). */
   private read: unknown[] = [];
 
@@ -119,7 +120,8 @@ export class ServerOverview {
     // Drawn again only when something it could show is another object than at the last answer (the page lays
     // each answer over the last, shared/live/share.ts): the router's clock alone, which every answer moves, is
     // no change. What is said relative to now moves on with the minute.
-    const reads: unknown[] = [s, c.checks, c.log, c.write, this.el.clientWidth < 560, Math.floor(c.now() / 60)];
+    const reach = reachKey(c);
+    const reads: unknown[] = [s, c.checks, c.log, c.write, this.el.clientWidth < 560, Math.floor(c.now() / 60), reach];
     for (const [k, v] of Object.entries(c.st)) if (k !== 'now') reads.push(v);
     const same = reads.length === this.read.length && reads.every((v, i) => v === this.read[i]);
     this.read = reads;
@@ -134,7 +136,13 @@ export class ServerOverview {
     const key = `${s.id}:${peopleOf(c.st, s.id).length}`;
     if (key !== this.checkKey) {
       this.checkKey = key;
+      this.reachKey = reach;
       putChildren(this.checkBox, [checkSection(c)]);
+    } else if (reach !== this.reachKey) {
+      // who reaches what came from the router, or changed: its rows alone, the path being typed stays
+      this.reachKey = reach;
+      const box = this.checkBox.querySelector('.reach');
+      if (box) refill(box as HTMLElement, reachRows(c));
     }
   }
 

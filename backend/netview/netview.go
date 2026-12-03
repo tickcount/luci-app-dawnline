@@ -354,16 +354,21 @@ func (s *Snapshot) ServerHome(srv *model.Server) (home []Home, nets []string) {
 	return home, ipnet.Collapse(all)
 }
 
-// PersonHome is the home networks a person reaches: all of the server's, or only the interfaces ticked on
-// their page.
+// PersonHome is the home networks a person's configuration names (model.Permit.Sent): all of the server's,
+// or only the interfaces picked for them.
 func (s *Snapshot) PersonHome(srv *model.Server, p *model.Person) []string {
 	home, nets := s.ServerHome(srv)
-	if p == nil || len(p.HomeNets) == 0 {
+	if p == nil {
 		return nets
 	}
+	pt := p.Permit()
+	if pt.SentAll {
+		return nets
+	}
+	sent := pt.Sent
 	var picked []string
 	for _, h := range home {
-		if has(p.HomeNets, h.Dev) {
+		if has(sent, h.Dev) {
 			picked = append(picked, h.Nets...)
 		}
 	}

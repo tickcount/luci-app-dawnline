@@ -83,14 +83,19 @@ func DNSList(srv *Server) []string {
 	return []string{}
 }
 
-// ClientDNS is the DNS a person's devices use. Home-only people keep their device's DNS unless they chose
-// home names; then the first server is Dawnline's resolver (reached through the tunnel) and the second
-// the fallback the device uses when the tunnel is down.
+// ClientDNS is the DNS a person's devices use. With the internet through the tunnel: the server's. Without
+// it a device keeps its own DNS, unless the person was given home names (Permit.Names); then the first
+// server is Dawnline's resolver (reached through the tunnel) and the second the fallback the device uses
+// when the tunnel is down.
 func (m *Model) ClientDNS(srv *Server, p *Person) []string {
-	if p == nil || p.Access != "lan" {
+	if p == nil {
 		return DNSList(srv)
 	}
-	if p.DNSMode != "home" {
+	pt := p.Permit()
+	if pt.Internet {
+		return DNSList(srv)
+	}
+	if !pt.Names {
 		return []string{}
 	}
 	out := []string{}

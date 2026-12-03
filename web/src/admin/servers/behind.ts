@@ -59,12 +59,9 @@ export function takenFor(
   return out;
 }
 
-/** Whom a person's devices reach where the server keeps devices within circles: their circle, else their own. */
-const group = (p: Person): string => (p.circle ? `c:${p.circle}` : `p:${p.id}`);
-
 /**
  * The devices whose configuration names what is behind `router` (they fetch it again when its networks change):
- * those that reach it (everyone's on the server, or its circle's; nobody's while devices are kept apart), of people
+ * those that reach it (everyone's on the server, or its owner's own; nobody's while devices are kept apart), of people
  * who are part of home, that send only some networks into the tunnel (Home only, or both with LAN Bypass). The
  * router itself is never told its own networks.
  */
@@ -76,10 +73,10 @@ export function reachers(
 ): { p: Person; d: Device }[] {
   if (srv.mesh === 'off' || !homeAccess(owner)) return [];
   return people
-    .filter((p) => p.server === srv.id && homeAccess(p) && (srv.mesh !== 'circles' || group(p) === group(owner)))
+    .filter((p) => p.server === srv.id && homeAccess(p) && (srv.mesh !== 'own' || p.id === owner.id))
     .flatMap((p) =>
       p.devices
-        .filter((d) => d.id !== router.id && !d.disabled && !d.waiting && (p.access === 'lan' || d.lan_bypass))
+        .filter((d) => d.id !== router.id && !d.disabled && !d.waiting && (p.access === 'lan' || d.routes_listed))
         .map((d) => ({ p, d })),
     );
 }

@@ -29,7 +29,17 @@ import { todayOf } from '../../../../shared/format';
 import { fill, fmt, num, plural } from '../../../../shared/i18n';
 import { closeSheet, openSheet } from '../../../../portal/ui/sheet';
 import { askView } from '../../../flows/ask';
-import { draftCount, draftParts, draftRefetch, preview, split, stageDraft, type Draft, type DraftPart } from '../../../people/draft';
+import {
+  draftCount,
+  draftParts,
+  draftPatch,
+  draftRefetch,
+  preview,
+  split,
+  stageDraft,
+  type Draft,
+  type DraftPart,
+} from '../../../people/draft';
 import { pendingDock } from '../../settings/pending-dock';
 import { errorText, notify } from '../../../ui/toast';
 import { blockHead } from '../../../ui/page-head';
@@ -203,7 +213,7 @@ export class PersonPanel {
     const save = async () => {
       this.applying = true;
       try {
-        await api.personUpdate(this.id, draft);
+        await api.personUpdate(this.id, this.real ? draftPatch(this.real, draft) : draft);
         this.draft = {};
         this.syncDock();
         say(plural(count, '%s change applied', '%s changes applied'));

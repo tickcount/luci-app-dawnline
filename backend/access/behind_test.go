@@ -13,14 +13,15 @@ import (
 )
 
 // A host behind someone's router is checked as the router is: the household on the golden's router, with
-// Boris's router in Anna's circle (192.168.2.0/24 behind it) and Kira's where everyone reaches everyone.
+// Anna's phone and Boris's as routers where each person's devices reach only each other (192.168.7.0/24 and
+// 192.168.2.0/24 behind them), and Kira's where everyone reaches everyone.
 func TestAHostBehindARouter(t *testing.T) {
 	text, _ := os.ReadFile("testdata/access.uci")
 	c, err := uci.Parse(string(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for id, net := range map[string]string{"bphone": "192.168.2.0/24", "kphone": "192.168.3.0/24"} {
+	for id, net := range map[string]string{"phone": "192.168.7.0/24", "bphone": "192.168.2.0/24", "kphone": "192.168.3.0/24"} {
 		c.Set(id, "kind", "router")
 		c.SetList(id, "behind_net", []string{net})
 	}
@@ -51,7 +52,7 @@ func TestAHostBehindARouter(t *testing.T) {
 	for _, id := range m.DeviceIDs() {
 		peers[m.Devices[id].PublicKey] = awg.Peer{Handshake: 1700000000}
 	}
-	ctx := Ctx{States: states, Peers: peers, Snap: snap, Online: func(*model.Device, awg.Peer) bool { return true }}
+	ctx := Ctx{States: states, Peers: peers, Snap: snap, Offer: offered(c), Online: func(*model.Device, awg.Peer) bool { return true }}
 	said := func(steps []Step) string {
 		var out []string
 		for _, s := range steps {
@@ -64,12 +65,14 @@ func TestAHostBehindARouter(t *testing.T) {
 		ok       bool
 		has      string
 	}{
-		// Anna's laptop (it keeps its own local network outside, so its configuration names the network) to a host behind Boris's router, in her circle
-		{"laptop", "192.168.2.10", true, "192.168.2.10 is behind Boris · Bphone"},
-		// and back: the host has Boris's access, so it reaches what his router reaches
-		{"192.168.2.10", "laptop", true, "192.168.2.10 is behind Boris · Bphone"},
-		// Fedor is in another circle
-		{"fphone", "192.168.2.10", false, "are not in one circle"},
+		// Anna's laptop (it keeps its own local network outside, so its configuration names the network) to a host behind her own router
+		{"laptop", "192.168.7.10", true, "192.168.7.10 is behind Anna · Phone"},
+		// and back: the host has Anna's access, so it reaches what her router reaches
+		{"192.168.7.10", "laptop", true, "192.168.7.10 is behind Anna · Phone"},
+		// what is behind Boris's router is Boris's, though the settings still put the two in one circle
+		{"laptop", "192.168.2.10", false, "each person's devices reach only each other"},
+		{"192.168.2.10", "laptop", false, "each person's devices reach only each other"},
+		{"fphone", "192.168.2.10", false, "each person's devices reach only each other"},
 		// a home address reaches it as it reaches the router, and it reaches home
 		{"192.168.77.20", "192.168.2.10", true, "192.168.77.20 is at home"},
 		{"192.168.2.10", "192.168.77.20", true, "192.168.2.10 is behind Boris · Bphone"},
@@ -88,8 +91,8 @@ func TestAHostBehindARouter(t *testing.T) {
 		}
 	}
 	// a router that waits for the admin's answer stands for nothing yet
-	m.Devices["bphone"].Waiting = true
-	if _, steps, _ := Check(m, "laptop", "192.168.2.10", ctx); strings.Contains(said(steps), "is behind") {
+	m.Devices["phone"].Waiting = true
+	if _, steps, _ := Check(m, "laptop", "192.168.7.10", ctx); strings.Contains(said(steps), "is behind") {
 		t.Errorf("a waiting router's network is checked as its own: %s", said(steps))
 	}
 }

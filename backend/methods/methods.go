@@ -40,12 +40,12 @@
 //	people_update { list }                         several people at once, all or nothing
 //	person_create { name, slug, server, access, device_limit, expires, quota_gb, quota_period }
 //	person_regen { id, remove }                    a new personal link, the old one's devices taken away when asked
-//	device_update { id, name, disabled, mtu, keepalive, lan_bypass }  rename, turn off or on, how it connects
+//	device_update { id, name, disabled, mtu, keepalive }  rename, turn off or on, how it connects
 //	device_delete { id }                           remove a device
-//	device_create { person, name, kind, lan_bypass, networks }  a new device with keys made here: its id and configuration
+//	device_create { person, name, kind, route | lan_bypass, target, networks }  a new device with keys made here: its id and configuration
 //	device_networks { id, networks }               the networks behind a router, all at once; applied in full
 //	device_answer { id, answer, reason, router, networks }  what a router's owner asked for: accept, decline, reopen
-//	device_rotate { id, kind, lan_bypass }         new keys: the device is set up again, its new configuration
+//	device_rotate { id, kind, route | lan_bypass, target } new keys: the device is set up again, its new configuration
 //	settings_update { values }                     save settings, "" back to the default; the portal checked as it will be
 //	server_update { id, values }                   a server's settings, applied at once (ucode's full apply for now)
 //	server_interfaces { id, auto_wan, wan_device, auto_lan, lan_devices, lan_like, device_mesh, mesh }
@@ -108,9 +108,8 @@ type Deps struct {
 	Events func() []map[string]any
 	// Catalogs is where the translations are (i18n.Dir).
 	Catalogs string
-	// Home is the home networks a person reaches on their server; HostIP, where a name points ("" nowhere).
-	Home   func(srv *model.Server, p *model.Person) []string
-	HostIP func(host string) string
+	// Home is the home networks a person reaches on their server.
+	Home func(srv *model.Server, p *model.Person) []string
 	// RunDir and DataDir are the state's (/var/run/dawnline, /etc/dawnline); Config the settings file.
 	RunDir, DataDir, Config string
 	// Addresses is every IPv4 address of netifd's interfaces.
@@ -344,7 +343,7 @@ func List(d Deps) []ubus.Method {
 			})},
 		{Name: "person_update", Params: map[string]ubus.Kind{"id": ubus.String, "name": ubus.String, "access": ubus.String, "device_limit": ubus.String, "expires": ubus.String,
 			"quota_gb": ubus.String, "quota_period": ubus.String, "bonus_gb": ubus.String, "note": ubus.String, "dns_mode": ubus.String, "paused": ubus.Bool,
-			"services": ubus.Array, "circle": ubus.String, "home_nets": ubus.Array, "server": ubus.String, "lang": ubus.String},
+			"services": ubus.Array, "circle": ubus.String, "home_nets": ubus.Array, "home": ubus.String, "server": ubus.String, "lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) { return personUpdate(d, a) })},
 		{Name: "people_update", Params: map[string]ubus.Kind{"list": ubus.Array, "lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) { return peopleUpdate(d, a) })},
@@ -354,21 +353,22 @@ func List(d Deps) []ubus.Method {
 		{Name: "person_regen", Params: map[string]ubus.Kind{"id": ubus.String, "remove": ubus.Array, "lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) { return personRegen(d, a) })},
 		{Name: "device_update", Params: map[string]ubus.Kind{"id": ubus.String, "name": ubus.String, "disabled": ubus.Bool, "mtu": ubus.String, "keepalive": ubus.String,
-			"lan_bypass": ubus.Bool, "lang": ubus.String},
+			"lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) { return deviceUpdate(d, a) })},
 		{Name: "device_delete", Params: map[string]ubus.Kind{"id": ubus.String, "lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) {
 				return deviceDelete(d, text(a["id"]), text(a["lang"]))
 			})},
 		{Name: "device_create", Params: map[string]ubus.Kind{"person": ubus.String, "name": ubus.String, "kind": ubus.String, "lan_bypass": ubus.Bool,
-			"networks": ubus.Array, "lang": ubus.String},
+			"route": ubus.String, "target": ubus.String, "networks": ubus.Array, "lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) { return deviceCreate(d, a) })},
 		{Name: "device_networks", Waits: true, Params: map[string]ubus.Kind{"id": ubus.String, "networks": ubus.Array, "lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) { return deviceNetworks(d, a) })},
 		{Name: "device_answer", Waits: true, Params: map[string]ubus.Kind{"id": ubus.String, "answer": ubus.String, "reason": ubus.String, "router": ubus.Bool,
 			"networks": ubus.Array, "lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) { return deviceAnswer(d, a) })},
-		{Name: "device_rotate", Params: map[string]ubus.Kind{"id": ubus.String, "kind": ubus.String, "lan_bypass": ubus.Bool, "lang": ubus.String},
+		{Name: "device_rotate", Params: map[string]ubus.Kind{"id": ubus.String, "kind": ubus.String, "lan_bypass": ubus.Bool, "route": ubus.String, "target": ubus.String,
+			"lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) { return deviceRotate(d, a) })},
 		{Name: "settings_update", Params: map[string]ubus.Kind{"values": ubus.Table, "lang": ubus.String},
 			Handle: wrap(func(_ *view.World, a map[string]any) (map[string]any, error) { return settingsUpdate(d, a) })},
@@ -560,23 +560,14 @@ func deviceConfig(w *view.World, d Deps, id string) (map[string]any, error) {
 	if srv != nil && d.Home != nil {
 		home = d.Home(srv, p)
 	}
-	cfg := handout.ClientConfig(w.M, dev, home)
+	// as it was last made: the admin's look at it hands nothing out
+	cfg := handout.ClientConfig(w.M, dev, home, w.Issued[id].Offer)
 	if cfg == nil {
 		return map[string]any{"result": nil}, nil
 	}
 	raw, _ := json.Marshal(cfg)
 	var out map[string]any
 	json.Unmarshal(raw, &out)
-	// V2RayTun on Android takes the server by its IP: only where it can connect at all, and AmneziaWG 3.1
-	// (Maximum) is beyond it.
-	if dev.Kind != "router" && dev.Kind != "computer" && srv.Preset != "max" && d.HostIP != nil {
-		if am, ok := out["amnezia"].(map[string]any); ok {
-			am["host_ip"] = nil
-			if ip := d.HostIP(text(am["host"])); ip != "" {
-				am["host_ip"] = ip
-			}
-		}
-	}
 	return out, nil
 }
 
@@ -746,9 +737,18 @@ func interfaces(w *view.World, d Deps, id string) (map[string]any, error) {
 				"members": []string{}, "home": true, "auto": h.Auto})
 		}
 	}
+	feeds := map[string][]string{}
+	for _, did := range w.M.DeviceIDs() {
+		dev := w.M.Devices[did]
+		if p := w.M.People[dev.Person]; p != nil && p.Server == srv.ID {
+			if f := handout.Feeds(w.M, dev, snap.PersonHome(srv, p), p.Permit().SentAll, w.Issued[did].Offer); f != nil {
+				feeds[did] = f
+			}
+		}
+	}
 	lanOnly := 0
 	for _, p := range w.M.People {
-		if p.Server == srv.ID && p.Access == "lan" {
+		if p.Server == srv.ID && !p.Permit().Internet {
 			lanOnly++
 		}
 	}
@@ -767,6 +767,10 @@ func interfaces(w *view.World, d Deps, id string) (map[string]any, error) {
 		"effective": map[string]any{"wan": map[string]any{"dev": orNull(wan.Dev), "auto": wan.Auto, "zone": wan.Zone, "missing": wan.Missing},
 			"home": homes, "nets": nets, "zones": zones},
 		"zones": snap.Zones, "devices": devs, "lan_only": lanOnly,
+		// who reaches what, by kind of permission: the page says it in these words and has no rule of its own
+		"reach": access.Summary(w.M, srv),
+		// which of the server's settings each device's configuration says: what a change of one makes fetch again
+		"feeds": feeds,
 	}, nil
 }
 
@@ -840,7 +844,8 @@ func accessCheck(w *view.World, t *i18n.Catalog, d Deps, from, to string) (map[s
 	for id, p := range w.M.People {
 		states[id] = state.Of(w.M, p, w.Usage, w.Now)
 	}
-	ctx := access.Ctx{States: states, Peers: w.Peers, Snap: d.Snapshot(), T: t, Online: func(dev *model.Device, peer awg.Peer) bool {
+	offer := func(dev *model.Device) handout.Offer { return w.Issued[dev.ID].Offer }
+	ctx := access.Ctx{States: states, Peers: w.Peers, Snap: d.Snapshot(), T: t, Offer: offer, Online: func(dev *model.Device, peer awg.Peer) bool {
 		// the watcher's word; without one, a recent handshake
 		if w.Online != nil {
 			return w.Online[dev.ID]

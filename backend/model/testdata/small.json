@@ -144,8 +144,7 @@
 			"created_by": "admin",
 			"disabled": false,
 			"mtu": 0,
-			"keepalive": null,
-			"lan_bypass": false
+			"keepalive": null
 		}
 	},
 	"services": {

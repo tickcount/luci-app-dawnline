@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -34,9 +35,10 @@ import (
 //	GET  /<code>                          the app shell
 //	GET  /<code>/assets/<file>            its script and styles (gzipped when the browser takes it), its home-screen icon
 //	GET  /<code>/api/state
-//	POST /<code>/api/devices              { name, kind, public_key?, lan_bypass?, networks? }
+//	POST /<code>/api/devices              { name, kind, public_key?, route? | lan_bypass?, target?, networks? }
 //	GET  /<code>/api/devices/<id>/config
-//	POST /<code>/api/devices/<id>         { action: rename|reconnect|bypass|networks|delete, name?, kind?, lan_bypass?, on?, networks?, cleared? }
+//	GET  /<code>/api/devices/<id>/profile ?wifi=1&cell=1   the configuration as an Apple profile that turns on by itself
+//	POST /<code>/api/devices/<id>         { action: rename|reconnect|networks|delete, name?, kind?, lan_bypass?, target?, networks?, cleared? }
 //
 // The personal link is the key: every request carries its code, there are no sessions. Without a valid
 // code every path answers the same bare 404, so nothing tells a scanner there is a portal here. Wrong
@@ -62,7 +64,9 @@ var PortalAssets = "/usr/share/dawnline/portal/assets"
 
 // PortalRequest is one request to the portal.
 type PortalRequest struct {
-	Method, Path, Host             string
+	Method, Path, Host string
+	// Query is what follows the path's question mark, as it was sent.
+	Query                          string
 	HTTPS                          bool
 	Remote, CFConnectingIP         string
 	Origin, ContentType            string
@@ -498,7 +502,7 @@ func (c *portalCall) state() map[string]any {
 			server["preset"] = "legacy"
 		}
 		// the home networks a device with LAN Bypass still sends into the tunnel
-		if p.Access == "both" && c.d.Home != nil {
+		if pt := p.Permit(); pt.Internet && pt.Home && c.d.Home != nil {
 			if home := c.d.Home(srv, p); home != nil {
 				server["home"] = home
 			}
@@ -538,24 +542,96 @@ func (c *portalCall) body() map[string]any {
 	return map[string]any{}
 }
 
-// withIP is a configuration as the portal sends it: with the server's address as an IP too, for an app
-// that takes no name for AmneziaWG.
-func (c *portalCall) withIP(cfg map[string]any) map[string]any {
-	if am, ok := cfg["amnezia"].(map[string]any); ok && c.d.HostIP != nil {
-		am["host_ip"] = nil
-		if ip := c.d.HostIP(text(am["host"])); ip != "" {
-			am["host_ip"] = ip
-		}
-	}
-	return cfg
-}
-
 func (c *portalCall) ownDevice(id string) *model.Device {
 	dev := c.w.M.Devices[id]
 	if dev == nil || dev.Person != c.person.ID {
 		c.fail(404, c.t.T("Device not found."))
 	}
 	return dev
+}
+
+// profile answers a device's configuration as an Apple configuration profile that turns the tunnel on by
+// itself (handout.Profile): on every Wi-Fi network (?wifi=1), on mobile data (?cell=1). No network is left out:
+// whoever holds a link is mostly not on this router's Wi-Fi, and their own is not known here (the owner,
+// 2026-12-02: «ссылка дается в основном тем кто вообще не сидит на моем роутере»). It is a
+// hand-out as the configuration itself is, made the Apple app's way. Served as a file Safari hands to
+// Settings, so it is a link the page opens, not a call it makes.
+func (c *portalCall) profile(dev *model.Device) {
+	q, _ := url.ParseQuery(c.q.Query)
+	auto := handout.Auto{Wifi: q.Get("wifi") == "1", Cell: q.Get("cell") == "1", Mac: q.Get("mac") == "1"}
+	offer := offerOf(c.d, dev.ID, map[string]any{"target": "apple"})
+	cfg := handout.ClientConfig(c.w.M, dev, homeOf(c.d, c.w.M, dev), offer)
+	// in the page's language, which it names (a file the browser asks for says only the browser's own)
+	t := c.t
+	if l := q.Get("lang"); l != "" {
+		t = i18n.Use(c.d.Catalogs, l)
+	}
+	raw := handout.Profile(cfg, dev.ID, auto, profileAbout(t, cfg, auto))
+	if raw == nil {
+		c.fail(400, c.t.T("Unknown action."))
+	}
+	markIssued(c.d, c.w.M, dev.ID, offer)
+	h := [][2]string{{"Content-Type", handout.ProfileType}}
+	// An iPhone: by its type alone, which is what has Safari hand it to Settings (named a download, it may go
+	// to Files). A Mac: a file to save and open, from any browser, named so that System Settings takes it.
+	if auto.Mac {
+		h = append(h, [2]string{"Content-Disposition", profileFile(cfg)})
+	}
+	c.answer(200, h, raw)
+}
+
+// keyHeld refuses a device whose private key the router let go of once it connected: a configuration without
+// it would be no use to anyone, and handing one out would mark the device as holding today's settings. Only
+// new keys (Reconnect) give it a configuration again.
+func (c *portalCall) keyHeld(dev *model.Device) {
+	if dev.KeyForgotten > 0 {
+		c.fail(409, c.t.T("The router no longer keeps this device's key: reconnect it to set it up again."))
+	}
+}
+
+// profileFile is a Mac profile's name as a download: the server's own name for browsers that read it, the
+// tunnel's plain Latin for those that do not.
+func profileFile(cfg *handout.Config) string {
+	plain := handout.TunnelName(cfg.Server) + ".mobileconfig"
+	name := strings.TrimSpace(cfg.Server)
+	if name == "" {
+		return `attachment; filename="` + plain + `"`
+	}
+	return `attachment; filename="` + plain + `"; filename*=UTF-8''` + url.PathEscape(name+".mobileconfig")
+}
+
+// profileAbout is what a profile says of itself under its name, where iOS shows it as it is installed and in
+// Settings ever after: whose it is and where it turns on by itself, in as few words as say it. Not who made
+// it (the reader is whoever holds the link, and the router is not theirs), not how to stop it: the page says those where they are wanted, and a paragraph here nobody read (the
+// owner, 2026-12-02: «слоп какой-то нечитабельный для человека»). The profile's name is the server's.
+func profileAbout(t *i18n.Catalog, cfg *handout.Config, a handout.Auto) string {
+	if cfg == nil {
+		return ""
+	}
+	var words string
+	switch {
+	case a.Wifi && a.Cell:
+		words = t.T("VPN for %s. Turns on by itself everywhere.")
+	case a.Wifi:
+		words = t.T("VPN for %s. Turns on by itself on Wi-Fi.")
+	case a.Cell && a.Mac:
+		words = t.T("VPN for %s. Turns on by itself on a wired network.")
+	case a.Cell:
+		words = t.T("VPN for %s. Turns on by itself on mobile data.")
+	default:
+		return ""
+	}
+	return fmt.Sprintf(words, cfg.Name)
+}
+
+// target is the system the page says the configuration is for (?target=), as a call's values; none when
+// it says none: the configuration is then made as it was last.
+func (c *portalCall) target() map[string]any {
+	q, err := url.ParseQuery(c.q.Query)
+	if err != nil || !q.Has("target") {
+		return nil
+	}
+	return map[string]any{"target": q.Get("target")}
 }
 
 func (c *portalCall) api(method string, segs []string) {
@@ -574,8 +650,12 @@ func (c *portalCall) api(method string, segs []string) {
 		c.notReady()
 		c.action()
 		who.PublicKey = text(b["public_key"])
-		res, err := DeviceCreateAs(c.d, map[string]any{"person": c.person.ID, "name": b["name"], "kind": text(b["kind"]), "lan_bypass": b["lan_bypass"] == true,
-			"networks": b["networks"], "lang": lang}, who)
+		made := map[string]any{"person": c.person.ID, "name": b["name"], "kind": text(b["kind"]), "lan_bypass": b["lan_bypass"] == true,
+			"target": text(b["target"]), "networks": b["networks"], "lang": lang}
+		if r, is := b["route"].(string); is {
+			made["route"] = r
+		}
+		res, err := DeviceCreateAs(c.d, made, who)
 		if err != nil {
 			c.refuse(400, err)
 		}
@@ -585,7 +665,7 @@ func (c *portalCall) api(method string, segs []string) {
 			c.json(200, map[string]any{"id": res["id"], "waiting": true, "state": c.state()})
 		}
 		cfg, _ := res["config"].(map[string]any)
-		c.json(200, map[string]any{"id": res["id"], "config": c.withIP(cfg), "state": c.state()})
+		c.json(200, map[string]any{"id": res["id"], "config": cfg, "state": c.state()})
 	case method == "GET" && len(segs) == 3 && segs[0] == "devices" && segs[2] == "config":
 		dev := c.ownDevice(segs[1])
 		c.needOpen()
@@ -593,8 +673,20 @@ func (c *portalCall) api(method string, segs []string) {
 		if dev.Waiting {
 			c.fail(409, c.t.T("This router waits for an answer to its request: it has no configuration yet."))
 		}
-		markIssued(c.d, c.w.M, dev.ID)
-		c.json(200, c.withIP(configOf(c.d, c.w.M, dev.ID)))
+		c.keyHeld(dev)
+		// made as it was last, for the system the page says it is open on (?target=) when it says one
+		offer := offerOf(c.d, dev.ID, c.target())
+		markIssued(c.d, c.w.M, dev.ID, offer)
+		c.json(200, configOf(c.d, c.w.M, dev.ID, offer))
+	case method == "GET" && len(segs) == 3 && segs[0] == "devices" && segs[2] == "profile":
+		dev := c.ownDevice(segs[1])
+		c.needOpen()
+		c.needHTTPS()
+		if dev.Waiting {
+			c.fail(409, c.t.T("This router waits for an answer to its request: it has no configuration yet."))
+		}
+		c.keyHeld(dev)
+		c.profile(dev)
 	case method == "POST" && len(segs) == 2 && segs[0] == "devices":
 		dev := c.ownDevice(segs[1])
 		c.needOpen()
@@ -611,27 +703,25 @@ func (c *portalCall) api(method string, segs []string) {
 			c.needHTTPS()
 			c.notReady()
 			a := map[string]any{"id": dev.ID, "lang": lang}
-			// what it is and LAN Bypass may change with the keys (the sheet asks again); left out, they stay
+			// what it is and how its configuration is made may change with the keys (the sheet asks again);
+			// left out, they stay
 			if k, is := b["kind"].(string); is {
 				a["kind"] = k
 			}
 			if on, is := b["lan_bypass"].(bool); is {
 				a["lan_bypass"] = on
 			}
+			if r, is := b["route"].(string); is {
+				a["route"] = r
+			}
+			if t, is := b["target"].(string); is {
+				a["target"] = t
+			}
 			who.Defer = dev.Address == strings.TrimPrefix(c.q.Remote, "::ffff:")
 			var cfg map[string]any
 			if cfg, err = DeviceRotateAs(c.d, a, who); err == nil {
-				out["config"] = c.withIP(cfg)
+				out["config"] = cfg
 			}
-		case "bypass":
-			// LAN Bypass on or off, keys unchanged: the device takes its updated configuration
-			c.action()
-			c.needHTTPS()
-			on, is := b["on"].(bool)
-			if !is {
-				c.fail(400, c.t.T("Unknown action."))
-			}
-			_, err = DeviceUpdateAs(c.d, map[string]any{"id": dev.ID, "lan_bypass": on, "lang": lang}, who)
 		case "networks":
 			// the networks behind a router as its owner wants them; turned-down ones they put away
 			c.action()
@@ -758,7 +848,7 @@ func PortalHandler(d Deps, live bool) http.Handler {
 		if host, _, err := net.SplitHostPort(remote); err == nil {
 			remote = host
 		}
-		a := Portal(d, PortalRequest{Method: r.Method, Path: r.URL.Path, Host: r.Host, HTTPS: r.TLS != nil, Remote: remote,
+		a := Portal(d, PortalRequest{Method: r.Method, Path: r.URL.Path, Query: r.URL.RawQuery, Host: r.Host, HTTPS: r.TLS != nil, Remote: remote,
 			CFConnectingIP: r.Header.Get("Cf-Connecting-Ip"), Origin: r.Header.Get("Origin"), ContentType: r.Header.Get("Content-Type"),
 			AcceptLanguage: r.Header.Get("Accept-Language"), AcceptEncoding: r.Header.Get("Accept-Encoding"),
 			ContentLength: r.ContentLength, Body: r.Body, Live: live})

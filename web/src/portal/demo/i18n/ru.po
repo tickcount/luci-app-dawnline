@@ -12,6 +12,10 @@ msgstr ""
 msgid "A fresh link with no devices yet."
 msgstr "Новая ссылка, устройств пока нет."
 
+#: web/src/portal/demo/main.ts
+msgid "A real router hands the profile to Settings here"
+msgstr "Настоящий роутер здесь передаёт профиль в «Настройки»"
+
 #: web/src/portal/demo/data.ts
 msgid "A router of your own"
 msgstr "Свой роутер"

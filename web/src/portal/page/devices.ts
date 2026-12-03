@@ -17,7 +17,7 @@ import { glass } from '../ui/glass';
 import { openMenu, type MenuItem } from '../ui/menu';
 import { appear, fadeAway, look, morphChanged, morphText, setText, textsOf, type Look } from '../ui/morph';
 import { startAdd } from '../flows/add';
-import { reconnect, removeDevice, toggleBypass } from '../flows/device-actions';
+import { reconnect, removeDevice } from '../flows/device-actions';
 import { renameOnCard } from '../flows/rename';
 import { openSetup } from '../flows/setup-view';
 import { behindSummary, cardSignal, isTurnedDown, isWaiting, netsMatter, openBehind, turnedDownWords } from '../flows/behind';
@@ -57,8 +57,25 @@ function statusOf(d: Device, p: Person): [string, string, string?] {
   // tunnel would say), so its line says it; one turned down says that, with the reason on hover.
   if (isWaiting(d)) return ['warn-t', _('Waiting for approval'), _('The admin confirms a router before it can connect.')];
   if (isTurnedDown(d)) return ['bad-t', _('Turned down'), turnedDownWords(d)];
-  // The Reconnect button under it says what to do.
+  // The Reconnect button under it says what to do. What it must share with the server changed: it cannot connect
+  // with what it holds. Anything else: it still connects, by its older settings.
+  if (d.config_broken && d.handshake)
+    return ['bad-t', _('Needs a new set-up'), _('The server’s settings changed: this device connects again once it is set up anew.')];
   if (d.config_stale && d.handshake) return ['warn-t', _('Settings changed')];
+  // It was connected when the router's address changed and has not come back: its app holds the old address.
+  if (d.stranded && !d.online)
+    return [
+      'warn-t',
+      _('Restart its VPN'),
+      _('The router’s address changed: the app on this device may still try the old one. Turn its VPN off and on.'),
+    ];
+  // Set up again, and it knocks with what it held before: the new settings are not in its app yet.
+  if (d.old_key && !d.handshake)
+    return [
+      'warn-t',
+      _('On its old settings'),
+      _('This device tries to connect with the settings it had before: add the new ones in its app.'),
+    ];
   // Over the data limit the tunnel stays up but passes nothing: the app says "connected", so say here why
   // nothing works.
   if (d.online && p.state === 'quota') return ['warn-t', _('Connected, no data left')];
@@ -125,14 +142,11 @@ function menuItems(d: Device, st: State): (MenuItem | null)[] {
     ...(d.disabled
       ? []
       : [
-          // A setting in a group of its own: on or off now, under it; a tap switches it and opens the set-up of the
-          // updated configuration. Then what is done to the device itself.
-          { label: _('LAN Bypass'), icon: 'ethernet', sub: d.lan_bypass ? _('On') : _('Off'), run: () => toggleBypass(d) },
-          // a router's own networks: where the server knows of them and home reaches this person's devices
+          // a router's own networks, in a group of their own: where the server knows of them and home reaches this
+          // person's devices. Then what is done to the device itself.
           ...(d.kind === 'router' && st.server.nets && netsMatter(st)
-            ? [{ label: _('Networks behind it'), icon: 'network', sub: behindSummary(d), run: () => openBehind(d) }]
+            ? [{ label: _('Networks behind it'), icon: 'network', sub: behindSummary(d), run: () => openBehind(d) }, null]
             : []),
-          null,
           { label: _('Rename'), icon: 'edit', run: () => renameHere(d) },
           { label: _('Reconnect'), icon: 'refresh', tone: 'warn' as const, run: () => reconnect(d) },
           { label: _('Remove'), icon: 'trash', tone: 'bad' as const, run: () => removeDevice(d) },
@@ -175,10 +189,14 @@ function card(d: Device, st: State): HTMLElement {
   // The device this page was opened from (through the tunnel): it is connected, so say which one it is instead.
   const here = st.here === d.id;
   const [cls, words, why] = here && !d.waiting ? ['here-t', _('This device')] : statusOf(d, p);
-  const setUp = !d.handshake && !d.disabled;
+  // a key the router let go of was connected with: Reconnect, never Connect (its traffic reset or not)
+  const setUp = !d.handshake && !d.disabled && !d.key_forgotten;
   const stale = d.config_stale && !setUp && !locked && !d.disabled;
-  // Connected, but nothing it sends gets through (an old configuration): new keys fix it, as changed settings.
-  const renew = (d.config_stale || d.link?.state === 'dropped') && !setUp && !locked && !d.disabled;
+  // It no longer connects with what it holds (what it shares with the server changed), or nothing it sends gets
+  // through: new keys fix it, in place of its week. Settings that changed but still connect only say so in the
+  // status line (Reconnect stays in its menu): a working device keeps its week (the owner, 2026-12-02: «баг что
+  // показывает реконнект заместо блока last 7 days»).
+  const renew = (d.config_broken || d.link?.state === 'dropped') && !setUp && !locked && !d.disabled;
   // On one line; why, the exact time, or the whole wording, on hover.
   const title =
     why ??
@@ -241,7 +259,7 @@ function card(d: Device, st: State): HTMLElement {
       signal,
       more,
     ),
-    // Stopped by the admin: a device never set up has nothing to show. Its settings changed, or no data gets
+    // Stopped by the admin: a device never set up has nothing to show. It no longer connects, or no data gets
     // through: Reconnect in place of its week (new keys, then set it up again), as a device not set up yet shows
     // Connect.
     setUp && locked

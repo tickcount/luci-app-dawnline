@@ -140,7 +140,7 @@ export function changedText(detail: string): string {
  * anything else as written.
  */
 export function deviceChangedText(detail: string): string {
-  const f: Record<string, string> = { mtu: 'MTU', keepalive: _('keep-alive'), lan_bypass: _('LAN Bypass'), kind: _('type') };
+  const f: Record<string, string> = { mtu: 'MTU', keepalive: _('keep-alive'), lan_bypass: _('Local network access'), kind: _('type') };
   const one = (part: string): string => {
     const at = part.indexOf('=');
     if (at < 0) return f[part] ?? part;
@@ -168,7 +168,7 @@ export function deviceChangedText(detail: string): string {
           ? fmt(_('reason: %s'), declinedWords(v as Declined))
           : _('no reason given');
     }
-    if (k === 'lan_bypass') return v === 'on' ? _('LAN Bypass on') : _('LAN Bypass off');
+    if (k === 'lan_bypass') return v === 'on' ? _('Local network access on') : _('Local network access off');
     if (k === 'kind') return fmt(_('type: %s'), ['computer', 'phone', 'tablet', 'router', 'other'].includes(v) ? kindLabel(v as Kind) : v);
     if (v === 'auto') return fmt(_('%s: automatic'), f[k] ?? k);
     return k === 'keepalive' ? fmt(_('keep-alive %s s'), v) : `${f[k] ?? k} ${v}`;
@@ -263,6 +263,7 @@ export function noteText(note: string): string {
       'devices kept apart': _('devices kept apart'),
       'devices reach each other': _('devices reach each other'),
       'devices reach each other in circles': _('devices reach each other in circles'),
+      "each person's devices reach each other": _('each person’s devices reach each other'),
       'home network and internet path': _('home network and internet path'),
       'the file holds private keys': _('the file holds private keys'),
       'problems are only logged, nothing is repaired': _('problems are only logged, nothing is repaired'),

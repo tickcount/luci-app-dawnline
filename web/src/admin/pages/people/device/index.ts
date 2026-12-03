@@ -17,7 +17,7 @@ import type { ClientConfig, LogEvent } from '../../../../shared/types';
 import { api, type DeviceLinkPatch, type ServiceLogEntry } from '../../../api';
 import { h } from '../../../../portal/dom';
 import { openMenu } from '../../../../portal/ui/menu';
-import { go, openSheet, sheetOpen } from '../../../../portal/ui/sheet';
+import { closeSheet, go, openSheet, sheetOpen } from '../../../../portal/ui/sheet';
 import { DEVICE_NAME_MAX, kindLabel, todayOf } from '../../../../shared/format';
 import { fmt, locale } from '../../../../shared/i18n';
 import { deviceNameHelp } from '../../../netcheck';
@@ -279,7 +279,8 @@ export class DevicePanel {
     const added = new Date(d.created * 1000).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
     const acts: HTMLElement[] = [];
     if (this.c.write) {
-      if (!fixShows)
+      // a key the router let go of shows no set-up: New keys in the menu sets it up anew
+      if (!fixShows && !d.key_forgotten)
         acts.push(
           h(
             'button',
@@ -351,8 +352,22 @@ export class DevicePanel {
   }
 
   async showSetup() {
+    // a key the router let go of: no set-up to show, new keys set it up anew (a fix, an act, a link)
+    if (this.c.d.key_forgotten) return this.newKeys();
     await showSetup(this.setupCtx());
     void this.reload();
+  }
+
+  private newKeys() {
+    const { d, p } = this.c;
+    newKeys({
+      person: p,
+      device: d,
+      server: this.c.srv,
+      now: this.c.now,
+      made: () => void this.reload(),
+      setup: { done: () => void this.reload() },
+    });
   }
 
   openPlaces() {
@@ -382,7 +397,11 @@ export class DevicePanel {
           tone: 'orange',
           title: fmt(_('%s · %s: %s?'), d.name, what, value),
           text: [
-            _('The device’s configuration changes. Until the new one is fetched on it, it works the old way. The new one opens next.'),
+            d.key_forgotten
+              ? _(
+                  'The device’s configuration changes. The router no longer keeps its key: it works the old way until it gets new keys (New keys in its menu).',
+                )
+              : _('The device’s configuration changes. Until the new one is fetched on it, it works the old way. The new one opens next.'),
           ],
           action: _('Change'),
           cls: 'warn',
@@ -390,8 +409,10 @@ export class DevicePanel {
             await save();
             took = true;
             res(true);
-            const cfg = await api.deviceConfig(this.id);
             void this.reload();
+            // no set-up to show for a key the router let go of: the sheet closes on the change
+            if (d.key_forgotten) return closeSheet();
+            const cfg = await api.deviceConfig(this.id);
             go(() => setupView(this.setupCtx(), cfg, 'top'));
           },
         }),
@@ -482,30 +503,18 @@ export class DevicePanel {
   }
 
   private menu(anchor: HTMLElement) {
-    const { d, p } = this.c;
+    const { d } = this.c;
     openMenu(
       anchor,
       [
         // calm to grave: what only shows it; its name; what resets something of it; what stops it: off in warn,
         // then Remove, last
-        { label: _('Show set-up'), icon: 'qr', run: () => void this.showSetup() },
-        null,
+        // a key the router let go of shows no set-up
+        ...(d.key_forgotten ? [] : [{ label: _('Show set-up'), icon: 'qr', run: () => void this.showSetup() }, null]),
         { label: _('Rename'), icon: 'edit', run: () => this.rename() },
         null,
         { label: _('Reset traffic'), icon: 'reset', run: () => resetDeviceTraffic(this.deviceActs()) },
-        {
-          label: _('New keys'),
-          icon: 'key',
-          run: () =>
-            newKeys({
-              person: p,
-              device: d,
-              server: this.c.srv,
-              now: this.c.now,
-              made: () => void this.reload(),
-              setup: { done: () => void this.reload() },
-            }),
-        },
+        { label: _('New keys'), icon: 'key', run: () => this.newKeys() },
         null,
         d.disabled
           ? { label: _('Turn on'), icon: 'play', run: () => void toggleDevice(this.deviceActs(), false) }

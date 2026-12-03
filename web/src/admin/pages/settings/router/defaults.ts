@@ -172,7 +172,9 @@ export function defaultsSection(y: RouterCtx): HTMLElement {
         },
         y.write,
       ),
-      fallbackRow(y),
+      // a setting of the past: it is in the configuration of home-only people who were given home names, and of
+      // nobody else, so it shows only while there is such a person
+      y.st.people.some((p) => p.access === 'lan' && p.dns_mode === 'home') ? fallbackRow(y) : null,
     ),
   );
 }

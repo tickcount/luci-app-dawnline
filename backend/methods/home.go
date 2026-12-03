@@ -9,6 +9,7 @@ import (
 
 	backend "github.com/tickcount/luci-app-dawnline/backend"
 	"github.com/tickcount/luci-app-dawnline/backend/ipnet"
+	"github.com/tickcount/luci-app-dawnline/backend/issued"
 	"github.com/tickcount/luci-app-dawnline/backend/view"
 )
 
@@ -143,5 +144,15 @@ func export(d Deps) (map[string]any, error) {
 	if d.Log != nil {
 		d.Log.Admin("dawnline", "exported", "", "all settings", "the file holds private keys")
 	}
-	return map[string]any{"format": "dawnline", "version": backend.Version, "exported": time.Now().Unix(), "sections": sections}, nil
+	// how each device's configuration was made goes with the settings (it is no setting: package issued)
+	made := map[string]any{}
+	for id, e := range issued.Read(issued.File(d.DataDir)) {
+		switch {
+		case e.Home:
+			made[id] = map[string]any{"home": true, "target": e.Target}
+		case e.Bypass:
+			made[id] = map[string]any{"bypass": true, "target": e.Target}
+		}
+	}
+	return map[string]any{"format": "dawnline", "version": backend.Version, "exported": time.Now().Unix(), "sections": sections, "issued": made}, nil
 }

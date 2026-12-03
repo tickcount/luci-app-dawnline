@@ -65,7 +65,6 @@ describe('netcheck', () => {
 
 import {
   chars,
-  circleNameHelp,
   deviceKeepaliveHelp,
   deviceMtuHelp,
   dnsHelp,
@@ -93,7 +92,6 @@ describe('field helps', () => {
     expect(nameHelp('Bob "B"').bad).toBe(true);
     expect(nameHelp('  ').bad).toBe(true);
     expect(nameHelp('Phone', ['phone']).text).toContain('already exists');
-    expect(circleNameHelp('x'.repeat(33)).bad).toBe(true);
   });
   it('explains the public address', () => {
     expect(hostHelp('https://vpn.example.com').text).toContain('Leave out https://');

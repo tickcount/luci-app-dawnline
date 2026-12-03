@@ -126,7 +126,6 @@ msgstr ""
 msgid "%s a day lately"
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
 #: web/src/admin/flows/home-service.ts
 msgid "%s added"
 msgstr ""
@@ -150,10 +149,6 @@ msgstr[1] ""
 
 #: web/src/admin/netcheck.ts
 msgid "%s already uses %s."
-msgstr ""
-
-#: backend/i18n/messages.js
-msgid "%s and %s are not in one circle"
 msgstr ""
 
 #: backend/i18n/messages.js
@@ -347,10 +342,6 @@ msgstr ""
 
 #: web/src/admin/widgets/week-use.ts
 msgid "%s days ago"
-msgstr ""
-
-#: web/src/admin/flows/circle.ts
-msgid "%s deleted"
 msgstr ""
 
 #: web/src/admin/flows/invite.ts
@@ -568,35 +559,35 @@ msgid "%s h ago"
 msgstr ""
 
 #: backend/i18n/messages.js
-msgid "%s has Home and Internet"
+msgid "%s has \"Home network + Internet\" access"
 msgstr ""
 
 #: backend/i18n/messages.js
-msgid "%s has Home only"
+msgid "%s has \"Home network\" access"
 msgstr ""
 
 #: backend/i18n/messages.js
-msgid "%s has Home only: only DNS and the portal on the router."
+msgid "%s has \"Home network\" access: only DNS and the portal on the router."
 msgstr ""
 
 #: backend/i18n/messages.js
-msgid "%s has Home only: their device's own internet reaches it, not the tunnel."
+msgid "%s has \"Home network\" access: their device's own internet reaches it, not the tunnel."
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "%s has \"Internet\" access"
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "%s has \"Internet\" access."
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "%s has \"Internet\" access: only DNS and the portal on the router."
 msgstr ""
 
 #: web/src/admin/flows/behind-ask.ts
 msgid "%s has Internet access: all of that place’s internet will go through this tunnel."
-msgstr ""
-
-#: backend/i18n/messages.js
-msgid "%s has Internet only"
-msgstr ""
-
-#: backend/i18n/messages.js
-msgid "%s has Internet only."
-msgstr ""
-
-#: backend/i18n/messages.js
-msgid "%s has Internet only: only DNS and the portal on the router."
 msgstr ""
 
 #: backend/i18n/messages.js
@@ -625,6 +616,10 @@ msgstr ""
 
 #: backend/i18n/messages.js
 msgid "%s has only some home services"
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "%s has single home addresses, not the home network: only DNS and the portal on the router."
 msgstr ""
 
 #: web/src/admin/events/timeline.ts
@@ -714,6 +709,10 @@ msgid "%s is in home network %s"
 msgstr ""
 
 #: backend/i18n/messages.js
+msgid "%s is in none of %s's home networks: where it goes from here is up to the router's own routes and firewall."
+msgstr ""
+
+#: backend/i18n/messages.js
 msgid "%s is in the list twice."
 msgstr ""
 
@@ -788,7 +787,7 @@ msgid "%s is on two devices at once"
 msgstr ""
 
 #: backend/i18n/messages.js
-msgid "%s is one of the most common home subnets. On a network with the same addresses, people with home access reach your home instead of their own: their printer or TV there is out of reach while connected, with LAN Bypass too. A rarer subnet for your home network avoids it, for example 10.37.12.0/24."
+msgid "%s is one of the most common home subnets. On a network with the same addresses, people with home access reach your home instead of their own: their printer or TV there is out of reach while connected, with Local network access on too. A rarer subnet for your home network avoids it, for example 10.37.12.0/24."
 msgstr ""
 
 #: backend/i18n/messages.js
@@ -1050,12 +1049,6 @@ msgid_plural "%s people without access"
 msgstr[0] ""
 msgstr[1] ""
 
-#: web/src/admin/flows/circle.ts
-msgid "%s picked"
-msgid_plural "%s picked"
-msgstr[0] ""
-msgstr[1] ""
-
 #: web/src/admin/pages/people/map-view.ts
 msgid "%s place"
 msgid_plural "%s places"
@@ -1161,7 +1154,6 @@ msgid_plural "%s updates"
 msgstr[0] ""
 msgstr[1] ""
 
-#: web/src/admin/flows/circle.ts
 #: web/src/admin/flows/home-service.ts
 msgid "%s updated"
 msgstr ""
@@ -1343,6 +1335,10 @@ msgstr ""
 
 #: web/src/admin/events/model.ts
 msgid "%s: automatic"
+msgstr ""
+
+#: web/src/admin/people/lines.ts
+msgid "%s: has an older configuration"
 msgstr ""
 
 #: web/src/admin/people/lines.ts
@@ -1934,6 +1930,11 @@ msgstr ""
 msgid "All servers"
 msgstr ""
 
+#: web/src/portal/setup.ts
+msgctxt "step"
+msgid "Allow the download"
+msgstr ""
+
 #: web/src/admin/pages/settings/check.ts
 msgid "Allowed"
 msgstr ""
@@ -2124,6 +2125,16 @@ msgstr ""
 #: web/src/admin/pages/settings/first.ts
 msgid "An admin with write access sets the server up."
 msgstr ""
+
+#: web/src/portal/ui/wait-way.ts
+msgid "An old connection in its app is still on. Remove it there and add the new one."
+msgstr ""
+
+#: web/src/admin/people/lines.ts
+msgid "An older configuration: %s device"
+msgid_plural "An older configuration: %s devices"
+msgstr[0] ""
+msgstr[1] ""
 
 #: backend/i18n/messages.js
 msgid "An update is running: wait for it to finish, then remove Dawnline."
@@ -2427,10 +2438,6 @@ msgstr ""
 msgid "Both are %s's devices"
 msgstr ""
 
-#: backend/i18n/messages.js
-msgid "Both are in %s"
-msgstr ""
-
 #: web/src/admin/widgets/net-values.ts
 msgid "Bring %s back"
 msgstr ""
@@ -2534,7 +2541,6 @@ msgstr ""
 #: web/src/admin/widgets/config-card.ts
 #: web/src/admin/widgets/entry.ts
 #: web/src/admin/widgets/net-values.ts
-#: web/src/admin/widgets/visibility.ts
 msgid "Change"
 msgstr ""
 
@@ -2715,16 +2721,8 @@ msgstr ""
 msgid "Choose the interface that leads to the internet."
 msgstr ""
 
-#: web/src/admin/widgets/reach.ts
-msgid "Circle"
-msgstr ""
-
-#: backend/i18n/messages.js
-msgid "Circle %s: server %s does not exist."
-msgstr ""
-
-#: web/src/admin/flows/move-person.ts
-msgid "Circles and home networks of the old server stay behind."
+#: web/src/admin/widgets/visibility.ts
+msgid "Circles are gone. %s who shared a circle now reach only their own devices."
 msgstr ""
 
 #: web/src/admin/pages/settings/router/history.ts
@@ -2771,14 +2769,6 @@ msgstr ""
 
 #: web/src/portal/ui/wait-way.ts
 msgid "Close this and open it again to keep checking."
-msgstr ""
-
-#: web/src/admin/flows/circle.ts
-msgid "Colour"
-msgstr ""
-
-#: web/src/admin/flows/circle.ts
-msgid "Colour %s"
 msgstr ""
 
 #: backend/i18n/messages.js
@@ -3112,6 +3102,10 @@ msgstr ""
 msgid "Dawnline is up to date (%s)"
 msgstr ""
 
+#: backend/i18n/messages.js
+msgid "Dawnline lets it through"
+msgstr ""
+
 #: web/src/admin/pages/settings/router/backups.ts
 msgid "Dawnline makes one itself before an update and before a restore. You can make one now too."
 msgstr ""
@@ -3158,7 +3152,6 @@ msgstr ""
 msgid "Default: a packet every 25 s keeps NAT open and “Connected” accurate."
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
 #: web/src/admin/pages/settings/router/backups.ts
 msgid "Delete"
 msgstr ""
@@ -3305,6 +3298,11 @@ msgstr ""
 msgid "Device %s: person %s does not exist."
 msgstr ""
 
+#: web/src/portal/setup.ts
+msgctxt "macOS"
+msgid "Device Management"
+msgstr ""
+
 #: web/src/admin/flows/new-server.ts
 msgid "Device addresses"
 msgstr ""
@@ -3391,10 +3389,6 @@ msgid "Devices get names like %s."
 msgstr ""
 
 #: backend/i18n/messages.js
-msgid "Devices in one circle reach each other."
-msgstr ""
-
-#: backend/i18n/messages.js
 msgid "Devices loaded"
 msgstr ""
 
@@ -3414,16 +3408,8 @@ msgstr ""
 msgid "Devices of everyone with home access reach each other, as devices at home do."
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
-msgid "Devices of people in one circle reach each other. A person is in one circle at a time."
-msgstr ""
-
 #: web/src/admin/pages/settings/router/defaults.ts
 msgid "Devices per person"
-msgstr ""
-
-#: web/src/admin/widgets/visibility.ts
-msgid "Devices reach each other inside a circle. Everyone reaches their own devices."
 msgstr ""
 
 #: backend/i18n/messages.js
@@ -3571,11 +3557,14 @@ msgstr ""
 msgid "Each change needs the id of a person."
 msgstr ""
 
+#: web/src/admin/widgets/visibility.ts
+msgid "Each person’s devices reach each other, and nobody else’s."
+msgstr ""
+
 #: web/src/admin/widgets/disguise-levels.ts
 msgid "Easy to block"
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
 #: web/src/admin/flows/home-service.ts
 msgid "Edit %s"
 msgstr ""
@@ -3720,7 +3709,7 @@ msgid "Everything works"
 msgstr ""
 
 #: web/src/portal/flows/device-form.ts
-msgid "Except %s: those addresses lead to the home network."
+msgid "Except %s: those addresses lead to this server’s network."
 msgstr ""
 
 #: web/src/admin/pages/log/index.ts
@@ -3780,10 +3769,6 @@ msgstr ""
 msgid "Fallback DNS: %s?"
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
-msgid "Family"
-msgstr ""
-
 #: web/src/admin/widgets/rollout.ts
 msgid "Fetched: %s of %s"
 msgstr ""
@@ -3798,10 +3783,6 @@ msgstr ""
 
 #: backend/i18n/messages.js
 msgid "File %s does not exist."
-msgstr ""
-
-#: web/src/admin/flows/circle.ts
-msgid "Find a person"
 msgstr ""
 
 #: web/src/admin/pages/people/index.ts
@@ -3928,6 +3909,11 @@ msgstr ""
 msgid "General"
 msgstr ""
 
+#: web/src/portal/setup.ts
+msgctxt "macOS"
+msgid "General"
+msgstr ""
+
 #: web/src/admin/flows/server-change.ts
 msgid "Generate new disguise values?"
 msgstr ""
@@ -3989,6 +3975,10 @@ msgstr ""
 msgid "Handshake complete, but no data"
 msgstr ""
 
+#: web/src/admin/people/diagnosis.ts
+msgid "Has an older configuration: it still connects"
+msgstr ""
+
 #: web/src/admin/pages/overview/health.ts
 #: web/src/admin/pages/server/overview.ts
 msgid "Health"
@@ -4023,11 +4013,11 @@ msgid "Home access includes the router."
 msgstr ""
 
 #: backend/i18n/messages.js
-msgid "Home access reaches every home network."
+msgid "Home access must be all or places."
 msgstr ""
 
 #: backend/i18n/messages.js
-msgid "Home and Internet"
+msgid "Home access reaches every home network."
 msgstr ""
 
 #: backend/i18n/messages.js
@@ -4038,12 +4028,14 @@ msgstr ""
 msgid "Home names"
 msgstr ""
 
+#: backend/i18n/messages.js
 #: web/src/admin/pages/settings/stages.ts
 #: web/src/admin/widgets/reach.ts
 #: web/src/shared/format.ts
 msgid "Home network"
 msgstr ""
 
+#: backend/i18n/messages.js
 #: web/src/shared/format.ts
 msgid "Home network + Internet"
 msgstr ""
@@ -4057,8 +4049,8 @@ msgstr ""
 msgid "Home networks"
 msgstr ""
 
-#: backend/i18n/messages.js
-msgid "Home only"
+#: web/src/admin/flows/move-person.ts
+msgid "Home networks of the old server stay behind."
 msgstr ""
 
 #: web/src/admin/map.ts
@@ -4152,15 +4144,6 @@ msgstr ""
 msgid "Imported"
 msgstr ""
 
-#: web/src/admin/pages/settings/networks.ts
-#: web/src/admin/widgets/visibility.ts
-msgid "In circles"
-msgstr ""
-
-#: web/src/admin/widgets/visibility.ts
-msgid "In no circle: %s. They reach only their own devices."
-msgstr ""
-
 #: web/src/admin/pages/settings/router/updates-policy.ts
 msgid "In the background; the components above say what it found."
 msgstr ""
@@ -4187,6 +4170,11 @@ msgstr ""
 #: web/src/admin/pages/settings/router/portal.ts
 #: web/src/admin/pages/settings/router/updates-rows.ts
 #: web/src/admin/servers/fixes.ts
+msgid "Install"
+msgstr ""
+
+#: web/src/portal/setup.ts
+msgctxt "iOS"
 msgid "Install"
 msgstr ""
 
@@ -4311,6 +4299,7 @@ msgstr ""
 msgid "Interface name: 1-12 lowercase letters, digits or _."
 msgstr ""
 
+#: backend/i18n/messages.js
 #: web/src/admin/flows/add-person.ts
 #: web/src/admin/pages/settings/networks.ts
 #: web/src/admin/pages/settings/stages.ts
@@ -4332,12 +4321,12 @@ msgstr ""
 msgid "Internet like a home device not bypassed"
 msgstr ""
 
-#: backend/i18n/messages.js
-msgid "Internet only"
+#: web/src/portal/flows/device-form.ts
+msgid "Internet through VPN"
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
-msgid "Internet only · %s"
+#: backend/i18n/messages.js
+msgid "Internet through VPN is off on this device: its own internet reaches it, not the tunnel."
 msgstr ""
 
 #: web/src/admin/pages/settings/networks.ts
@@ -4411,6 +4400,10 @@ msgstr ""
 msgid "It connects, but the connection breaks every few minutes: the network may be cutting it."
 msgstr ""
 
+#: web/src/admin/people/diagnosis.ts
+msgid "It got new keys and tries to connect with the ones it had: the new configuration is not in its app yet."
+msgstr ""
+
 #: web/src/admin/pages/people/device/link.ts
 #: web/src/admin/pages/server/device-dialog.ts
 #: web/src/admin/people/diagnosis.ts
@@ -4457,6 +4450,14 @@ msgstr ""
 msgid "It shares addresses with a network here"
 msgstr ""
 
+#: web/src/portal/ui/wait-way.ts
+msgid "It tries to connect with its old settings"
+msgstr ""
+
+#: web/src/admin/people/diagnosis.ts
+msgid "It was connected when the router’s address changed and has not come back: its app may still try the old address. Turning its tunnel off and on makes it look the address up again."
+msgstr ""
+
 #: web/src/admin/pages/people/index.ts
 msgid "It was removed, or the link is out of date. Its events stay in the log for as long as the log keeps them."
 msgstr ""
@@ -4466,7 +4467,7 @@ msgid "Its attempts reach the router since %s, no answer reaches the device"
 msgstr ""
 
 #: web/src/admin/people/diagnosis.ts
-msgid "Its configuration changed after it was set up: the device has the old one."
+msgid "Its configuration changed after it was set up: it still connects with the old one, by its older settings."
 msgstr ""
 
 #: backend/i18n/messages.js
@@ -4605,19 +4606,6 @@ msgstr ""
 
 #: backend/i18n/messages.js
 msgid "Key generation failed."
-msgstr ""
-
-#: web/src/admin/events/model.ts
-#: web/src/portal/flows/device-form.ts
-msgid "LAN Bypass"
-msgstr ""
-
-#: web/src/admin/events/model.ts
-msgid "LAN Bypass off"
-msgstr ""
-
-#: web/src/admin/events/model.ts
-msgid "LAN Bypass on"
 msgstr ""
 
 #: web/src/admin/pages/overview/now.ts
@@ -4776,6 +4764,19 @@ msgstr ""
 
 #: web/src/admin/flows/versions.ts
 msgid "Loading versions…"
+msgstr ""
+
+#: web/src/admin/events/model.ts
+#: web/src/portal/flows/device-form.ts
+msgid "Local network access"
+msgstr ""
+
+#: web/src/admin/events/model.ts
+msgid "Local network access off"
+msgstr ""
+
+#: web/src/admin/events/model.ts
+msgid "Local network access on"
 msgstr ""
 
 #: web/src/admin/pages/settings/router/history.ts
@@ -4985,7 +4986,6 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
 #: web/src/admin/flows/home-service.ts
 msgctxt "circle or service"
 msgid "Name"
@@ -5041,6 +5041,10 @@ msgstr ""
 
 #: web/src/admin/disguise.ts
 msgid "Needs AmneziaWG on the router."
+msgstr ""
+
+#: web/src/admin/people/diagnosis.ts
+msgid "Needs a VPN restart"
 msgstr ""
 
 #: web/src/admin/pages/people/filters.ts
@@ -5139,11 +5143,6 @@ msgstr ""
 msgid "Networks behind routers"
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
-#: web/src/admin/widgets/visibility.ts
-msgid "New circle"
-msgstr ""
-
 #: web/src/admin/pages/people/notices.ts
 #: web/src/admin/widgets/rollout.ts
 msgid "New configuration"
@@ -5176,6 +5175,7 @@ msgid "New keys issued for device %s on the portal"
 msgstr ""
 
 #: web/src/admin/flows/new-keys.ts
+#: web/src/admin/people/lines.ts
 msgid "New keys · %s"
 msgstr ""
 
@@ -5260,10 +5260,6 @@ msgstr ""
 
 #: web/src/admin/pages/settings/router/backups.ts
 msgid "No backups yet"
-msgstr ""
-
-#: web/src/admin/widgets/reach.ts
-msgid "No circle"
 msgstr ""
 
 #: web/src/portal/ui/wait-way.ts
@@ -5450,10 +5446,6 @@ msgstr ""
 msgid "Nobody"
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
-msgid "Nobody by that name."
-msgstr ""
-
 #: web/src/admin/widgets/entry.ts
 msgid "Nobody has reached it from the internet yet"
 msgstr ""
@@ -5474,7 +5466,6 @@ msgstr ""
 msgid "Nobody matches “%s”."
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
 #: web/src/admin/pages/people/cards.ts
 msgid "Nobody on this server yet."
 msgstr ""
@@ -5753,6 +5744,10 @@ msgstr ""
 msgid "Off: personal links do not open."
 msgstr ""
 
+#: web/src/portal/flows/device-form.ts
+msgid "Off: the internet goes directly."
+msgstr ""
+
 #: web/src/portal/setup.ts
 msgid "Official release on GitHub"
 msgstr ""
@@ -5766,6 +5761,10 @@ msgstr ""
 msgid "Offline for %s"
 msgstr ""
 
+#: web/src/admin/people/diagnosis.ts
+msgid "Older configuration"
+msgstr ""
+
 #: backend/i18n/messages.js
 msgid "Older than must be a number of days."
 msgstr ""
@@ -5774,6 +5773,10 @@ msgstr ""
 #: web/src/admin/pages/settings/router/history.ts
 #: web/src/admin/ui/edit-rows.ts
 msgid "On"
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "On %s each person's devices reach only each other"
 msgstr ""
 
 #: web/src/admin/flows/whats-new.ts
@@ -5911,6 +5914,11 @@ msgctxt "step"
 msgid "Open %s"
 msgstr ""
 
+#: web/src/portal/setup.ts
+msgctxt "step"
+msgid "Open %s once"
+msgstr ""
+
 #: backend/i18n/messages.js
 msgid "Open Overview → Health."
 msgstr ""
@@ -5942,6 +5950,11 @@ msgstr ""
 
 #: web/src/admin/pages/people/card.ts
 msgid "Open the device %s"
+msgstr ""
+
+#: web/src/portal/setup.ts
+msgctxt "step"
+msgid "Open the downloaded file"
 msgstr ""
 
 #: web/src/admin/pages/people/index.ts
@@ -6164,7 +6177,6 @@ msgstr ""
 
 #: backend/i18n/messages.js
 #: web/src/admin/events/model.ts
-#: web/src/admin/flows/circle.ts
 #: web/src/admin/pages/overview/servers.ts
 #: web/src/admin/pages/people/device/index.ts
 #: web/src/admin/pages/people/index.ts
@@ -6275,10 +6287,6 @@ msgid "Person %s resumed - %s"
 msgstr ""
 
 #: backend/i18n/messages.js
-msgid "Person %s: circle %s does not exist."
-msgstr ""
-
-#: backend/i18n/messages.js
 msgid "Person %s: has the same personal link as %s."
 msgstr ""
 
@@ -6331,6 +6339,10 @@ msgstr ""
 
 #: web/src/admin/pages/people/map-view.ts
 msgid "Pick a period to see where they connected from before."
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "Pick at least one home network or home service, or give the whole home."
 msgstr ""
 
 #: web/src/admin/pages/settings/router/portal.ts
@@ -6514,6 +6526,11 @@ msgstr ""
 msgid "Problems"
 msgstr ""
 
+#: web/src/portal/setup.ts
+msgctxt "iOS"
+msgid "Profile Downloaded"
+msgstr ""
+
 #: web/src/admin/servers/params.ts
 msgid "Protection"
 msgstr ""
@@ -6605,6 +6622,10 @@ msgid "RejectAfterTime must be at most 180 seconds."
 msgstr ""
 
 #: backend/i18n/messages.js
+msgid "RekeyAfterTime must be at most 165 seconds."
+msgstr ""
+
+#: backend/i18n/messages.js
 msgid "Release %s has no %s: it stays as it is"
 msgstr ""
 
@@ -6654,6 +6675,7 @@ msgstr ""
 #: web/src/admin/pages/people/person/head.ts
 #: web/src/admin/pages/server/device-dialog.ts
 #: web/src/admin/pages/server/settings.ts
+#: web/src/admin/pages/settings/networks.ts
 #: web/src/admin/pages/settings/router/portal.ts
 #: web/src/admin/pages/settings/router/updates-rows.ts
 #: web/src/admin/pages/settings/server-bar.ts
@@ -6696,6 +6718,14 @@ msgstr ""
 
 #: web/src/admin/ui/filter-bar.ts
 msgid "Remove the filter: %s"
+msgstr ""
+
+#: web/src/admin/widgets/visibility.ts
+msgid "Remove the old circles"
+msgstr ""
+
+#: web/src/admin/pages/settings/networks.ts
+msgid "Remove the old circles?"
 msgstr ""
 
 #: web/src/admin/pages/server/settings.ts
@@ -6953,7 +6983,6 @@ msgstr ""
 msgid "S2 must not be S1 + 56: the handshake initiation and response would have the same size."
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
 #: web/src/admin/flows/home-service.ts
 #: web/src/admin/flows/portal-sheets.ts
 #: web/src/admin/flows/text-sheet.ts
@@ -7180,7 +7209,6 @@ msgid "Set-up"
 msgstr ""
 
 #: web/src/admin/flows/setup.ts
-#: web/src/admin/people/card.ts
 #: web/src/admin/people/lines.ts
 msgid "Set-up · %s"
 msgstr ""
@@ -7192,6 +7220,11 @@ msgstr ""
 #: web/src/admin/pages/server/index.ts
 #: web/src/admin/pages/settings/index.ts
 #: web/src/admin/shell/nav.ts
+msgid "Settings"
+msgstr ""
+
+#: web/src/portal/setup.ts
+msgctxt "iOS"
 msgid "Settings"
 msgstr ""
 
@@ -7215,6 +7248,10 @@ msgstr ""
 msgid "Show %s more of %s"
 msgstr ""
 
+#: web/src/admin/pages/people/notices.ts
+msgid "Show everyone"
+msgstr ""
+
 #: web/src/admin/flows/versions.ts
 msgid "Show older"
 msgstr ""
@@ -7228,10 +7265,6 @@ msgstr ""
 
 #: web/src/admin/pages/people/card.ts
 msgid "Show set-up · %s"
-msgstr ""
-
-#: web/src/admin/netcheck.ts
-msgid "Shown on the person cards."
 msgstr ""
 
 #: web/src/admin/flows/new-server.ts
@@ -7369,6 +7402,11 @@ msgstr ""
 
 #: web/src/admin/pages/log/filters.ts
 msgid "System"
+msgstr ""
+
+#: web/src/portal/setup.ts
+msgctxt "macOS"
+msgid "System Settings"
 msgstr ""
 
 #: web/src/admin/pages/settings/router/history.ts
@@ -7556,6 +7594,10 @@ msgstr ""
 
 #: web/src/admin/netcheck.ts
 msgid "The device’s address at home."
+msgstr ""
+
+#: web/src/admin/pages/people/device/index.ts
+msgid "The device’s configuration changes. The router no longer keeps its key: it works the old way until it gets new keys (New keys in its menu)."
 msgstr ""
 
 #: web/src/admin/pages/people/device/index.ts
@@ -7764,6 +7806,10 @@ msgid "The router is running out of flash"
 msgstr ""
 
 #: backend/i18n/messages.js
+msgid "The router no longer keeps this device's key: reconnect it to set it up again."
+msgstr ""
+
+#: backend/i18n/messages.js
 msgid "The router reaches it only while its VPN is on."
 msgstr ""
 
@@ -7807,6 +7853,10 @@ msgstr ""
 msgid "The server’s sections"
 msgstr ""
 
+#: web/src/admin/people/diagnosis.ts
+msgid "The server’s settings changed after it was set up: it cannot connect until it takes the new configuration."
+msgstr ""
+
 #: web/src/admin/pages/log/clear.ts
 msgid "The service log was not cleared: %s"
 msgstr ""
@@ -7833,6 +7883,10 @@ msgstr ""
 
 #: backend/i18n/messages.js
 msgid "The tunnel could not be read, so its devices could not be checked."
+msgstr ""
+
+#: web/src/admin/people/diagnosis.ts
+msgid "The tunnel does not let it in while its person’s access is stopped."
 msgstr ""
 
 #: web/src/admin/pages/server/settings.ts
@@ -7889,6 +7943,12 @@ msgstr ""
 msgid "Their link stops working at once."
 msgstr ""
 
+#: web/src/admin/pages/settings/networks.ts
+#: web/src/admin/widgets/visibility.ts
+msgctxt "devices see each other"
+msgid "Their own"
+msgstr ""
+
 #: web/src/admin/people/card.ts
 msgid "Their set-up was given out, but no device has connected yet."
 msgstr ""
@@ -7918,6 +7978,10 @@ msgid "They can add %s device themselves."
 msgid_plural "They can add %s devices themselves."
 msgstr[0] ""
 msgstr[1] ""
+
+#: web/src/admin/pages/settings/networks.ts
+msgid "They decide nothing any more, so nobody’s access changes. The settings forget who was in which."
+msgstr ""
 
 #: web/src/admin/pages/settings/disguise.ts
 msgid "They need an app with AmneziaWG 2.0 or newer."
@@ -8085,6 +8149,15 @@ msgstr ""
 
 #: web/src/admin/pages/settings/router/updates-policy.ts
 msgid "Translation"
+msgstr ""
+
+#: web/src/admin/people/diagnosis.ts
+msgctxt "to connect"
+msgid "Tried %s"
+msgstr ""
+
+#: web/src/admin/people/diagnosis.ts
+msgid "Tries to connect"
 msgstr ""
 
 #: web/src/admin/netcheck.ts
@@ -8523,6 +8596,10 @@ msgstr ""
 msgid "Used by %s. Choose another port."
 msgstr ""
 
+#: web/src/admin/people/diagnosis.ts
+msgid "Uses its old keys"
+msgstr ""
+
 #: backend/i18n/messages.js
 msgid "Using a self-signed certificate: browsers will show a warning."
 msgstr ""
@@ -8537,6 +8614,22 @@ msgstr ""
 
 #: web/src/portal/setup.ts
 msgid "V2RayTun’s own channel: news and updates of the app."
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "VPN for %s. Turns on by itself everywhere."
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "VPN for %s. Turns on by itself on Wi-Fi."
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "VPN for %s. Turns on by itself on a wired network."
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "VPN for %s. Turns on by itself on mobile data."
 msgstr ""
 
 #: web/src/admin/pages/settings/router/history.ts
@@ -9038,7 +9131,15 @@ msgid "a device"
 msgstr ""
 
 #: backend/i18n/messages.js
+msgid "a device that is not on the list tried to connect with this server's settings"
+msgstr ""
+
+#: backend/i18n/messages.js
 msgid "a new build needs a manual switch in Components"
+msgstr ""
+
+#: backend/i18n/messages.js
+msgid "a removed device still tries to connect · %s"
 msgstr ""
 
 #: web/src/shared/pace.ts
@@ -9375,8 +9476,8 @@ msgstr ""
 msgid "each other"
 msgstr ""
 
-#: web/src/admin/pages/settings/check.ts
-msgid "each other in circles"
+#: web/src/admin/events/model.ts
+msgid "each person’s devices reach each other"
 msgstr ""
 
 #: web/src/admin/events/model.ts
@@ -9471,10 +9572,6 @@ msgstr ""
 msgid "home services only"
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
-msgid "in a circle they still reach nobody, until they get home access"
-msgstr ""
-
 #: web/src/admin/events/render.ts
 msgid "info"
 msgstr ""
@@ -9521,10 +9618,6 @@ msgstr ""
 
 #: web/src/admin/pages/settings/check.ts
 msgid "internet on their own connection"
-msgstr ""
-
-#: web/src/admin/flows/circle.ts
-msgid "internet only: reaches nobody yet"
 msgstr ""
 
 #: backend/i18n/messages.js
@@ -9698,10 +9791,6 @@ msgstr ""
 msgid "moved to word codes"
 msgstr ""
 
-#: web/src/admin/flows/circle.ts
-msgid "moves from %s"
-msgstr ""
-
 #: web/src/admin/events/model.ts
 msgid "name"
 msgstr ""
@@ -9759,10 +9848,6 @@ msgstr ""
 msgid "no backups"
 msgstr ""
 
-#: backend/i18n/messages.js
-msgid "no circle"
-msgstr ""
-
 #: web/src/admin/pages/settings/pending-dock.ts
 msgid "no device has to fetch anything"
 msgstr ""
@@ -9809,11 +9894,6 @@ msgstr ""
 
 #: web/src/admin/pages/overview/now.ts
 msgid "nobody is connected"
-msgstr ""
-
-#: web/src/admin/flows/circle.ts
-#: web/src/admin/widgets/visibility.ts
-msgid "nobody yet"
 msgstr ""
 
 #: web/src/admin/pages/overview/servers.ts
@@ -10161,7 +10241,7 @@ msgid "the home network"
 msgstr ""
 
 #: web/src/admin/pages/settings/check.ts
-msgid "the home networks their pages pick"
+msgid "the home networks picked for them"
 msgstr ""
 
 #: web/src/admin/pages/settings/networks.ts
@@ -10205,6 +10285,14 @@ msgstr ""
 msgid "the router itself"
 msgstr ""
 
+#: backend/i18n/messages.js
+msgid "the router no longer keeps its private key: it connected with it"
+msgstr ""
+
+#: web/src/admin/pages/settings/check.ts
+msgid "the router on those networks"
+msgstr ""
+
 #: web/src/admin/pages/settings/check.ts
 msgid "the router’s DNS"
 msgstr ""
@@ -10227,6 +10315,10 @@ msgstr ""
 
 #: web/src/admin/widgets/reach.ts
 msgid "their own connection"
+msgstr ""
+
+#: web/src/admin/pages/settings/check.ts
+msgid "their own devices"
 msgstr ""
 
 #: web/src/portal/setup.ts

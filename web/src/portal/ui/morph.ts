@@ -1060,3 +1060,61 @@ export function menuLine(ios: string, android: string): MenuLine {
   const timer = window.setInterval(turn, 3000);
   return { el, set };
 }
+
+/**
+ * `box` takes another shape whole (the set-up's file and its steps, and the profile and its own): nothing of the
+ * old is paired with the new, so no two lists of steps stand over each other. The old content fades where it
+ * stood (`out, b4`, 160 EASE_IN, a copy laid over the box), the new comes in once it is gone (`in, b4 → 0`,
+ * 280 / 160 EASE_OUT), and the box goes to its new height on SMOOTH, what is under it with its edge. A first piece of the
+ * same sort in both (the badge that downloads) does not leave: the new one stands in its place at once and only
+ * its words morph, so the button stays where the finger is. Turned back half-way, a copy still fading goes on
+ * fading and the new content comes in again. With less motion, or off screen: put in.
+ */
+export function swapWhole(box: HTMLElement, kids: Kid) {
+  if (calm() || frozen() || !box.getClientRects().length || !box.childNodes.length) return void put(box, kids);
+  const h0 = box.getBoundingClientRect().height;
+  // what is already fading stays its own; the rest of the old is copied as it shows
+  const fading = [...box.querySelectorAll<HTMLElement>(':scope > .swap-old')];
+  const old = [...box.childNodes].filter((n) => !fading.includes(n as HTMLElement));
+  const first0 = old.find((n): n is HTMLElement => n instanceof HTMLElement);
+  const words0 = first0 ? leaves(first0).map((l) => textOf(l)) : [];
+  const shown0 = !!first0 && first0.offsetHeight > 0;
+  put(box, kids);
+  const first1 = [...box.children].find((k) => !k.classList.contains('swap-old')) as HTMLElement | undefined;
+  const kept = !!first0 && !!first1 && first0.classList[0] === first1.classList[0] && shown0;
+  const ghost = h('div', { class: 'swap-old', 'aria-hidden': 'true' }, ...old.map((n) => n.cloneNode(true)));
+  ghost.inert = true;
+  // the kept piece's copy holds its place in the fading layout, unseen: what fades under it stays where it stood
+  if (kept) (ghost.firstElementChild as HTMLElement).style.visibility = 'hidden';
+  box.append(...fading, ghost);
+  play(
+    ghost,
+    [
+      { opacity: 1, filter: 'none' },
+      { opacity: 0, filter: 'blur(4px)' },
+    ],
+    { duration: 160, easing: EASE_IN, fill: 'forwards' },
+  ).finished.then(
+    () => ghost.remove(),
+    () => ghost.remove(),
+  );
+  for (const k of box.children)
+    if (!k.classList.contains('swap-old') && !(kept && k === first1))
+      play(
+        k,
+        [
+          { opacity: 0, filter: 'blur(4px)' },
+          { opacity: 1, filter: 'none' },
+        ],
+        { duration: 280, delay: 160, easing: EASE_OUT, fill: 'backwards' },
+      );
+  if (kept)
+    leaves(first1!).forEach(
+      (l, i) => words0[i] != null && words0[i] !== l.textContent && morphText(l, l.textContent ?? '', words0[i], { whole: true }),
+    );
+  fold(box, h0, box.getBoundingClientRect().height);
+}
+
+/** The pieces of `el` that hold words and nothing else, in order. */
+const leaves = (el: Element): HTMLElement[] =>
+  [...el.querySelectorAll<HTMLElement>('*')].filter((e) => !e.children.length && !!e.textContent?.trim());

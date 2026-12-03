@@ -171,7 +171,7 @@ function openFromLink() {
   if (add) return startAdd();
   const d = st.person.devices.find((x) => x.id === id);
   // Its own link: the page is open on that device.
-  if (d && !d.handshake && !d.disabled && !st.locked) void openSetup(d, null, true);
+  if (d && !d.handshake && !d.disabled && !d.key_forgotten && !st.locked) void openSetup(d, null, true);
 }
 addEventListener('hashchange', openFromLink);
 

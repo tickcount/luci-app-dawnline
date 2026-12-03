@@ -12,7 +12,8 @@ import (
 )
 
 // sitesOf is access's household on the golden's router, with routers that have networks behind them:
-// Boris's in Anna's circle (devices within circles), Kira's where everyone reaches everyone, Clara's with
+// Anna's laptop and Boris's phone where each person's devices reach only each other (the settings still put
+// the two in one circle, which decides nothing), Kira's where everyone reaches everyone, Clara's with
 // the internet alone, Dima's with one home network, Eva's with home services, and Hana's whose network is
 // one the router has itself.
 func sitesOf(t *testing.T) (*model.Model, *netview.Snapshot) {
@@ -25,7 +26,7 @@ func sitesOf(t *testing.T) (*model.Model, *netview.Snapshot) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for id, net := range map[string]string{"bphone": "192.168.2.0/24", "kphone": "192.168.3.0/24", "cphone": "192.168.4.0/24",
+	for id, net := range map[string]string{"bphone": "192.168.2.0/24", "laptop": "192.168.7.0/24", "kphone": "192.168.3.0/24", "cphone": "192.168.4.0/24",
 		"dphone": "192.168.5.0/24", "ephone": "192.168.6.0/24", "hphone": "192.168.50.0/24"} {
 		c.Set(id, "kind", "router")
 		c.SetList(id, "behind_net", []string{net})
@@ -67,16 +68,24 @@ func TestNetworksBehindRoutersInTheSets(t *testing.T) {
 		set, member string
 		want        bool
 	}{
-		// part of home: with home, with the internet, and with the circle (never with itself)
+		// part of home: with home, with the internet, and with its owner's other devices (never with itself)
+		{"lan_ok", "192.168.7.0/24", true},
+		{"lan_all", "192.168.7.0/24", true},
+		{"inet_ok", "192.168.7.0/24", true},
+		{"mesh_pairs", "10.77.0.2 . 192.168.7.0/24", true},
+		{"mesh_pairs", "192.168.7.0/24 . 10.77.0.2", true},
+		{"mesh_pairs", "10.77.0.3 . 192.168.7.0/24", false},
+		{"mesh_pairs", "192.168.7.0/24 . 10.77.0.3", false},
+		// another person's router: part of home as well, and reached by nobody else's device, whatever circle
+		// the settings still name
 		{"lan_ok", "192.168.2.0/24", true},
-		{"lan_all", "192.168.2.0/24", true},
 		{"inet_ok", "192.168.2.0/24", true},
-		{"mesh_pairs", "10.77.0.2 . 192.168.2.0/24", true},
-		{"mesh_pairs", "192.168.2.0/24 . 10.77.0.2", true},
+		{"mesh_pairs", "10.77.0.2 . 192.168.2.0/24", false},
+		{"mesh_pairs", "192.168.2.0/24 . 10.77.0.2", false},
 		{"mesh_pairs", "10.77.0.5 . 192.168.2.0/24", false},
 		{"mesh_pairs", "192.168.2.0/24 . 10.77.0.5", false},
-		// another circle's phone does not reach it
 		{"mesh_pairs", "10.77.0.9 . 192.168.2.0/24", false},
+		{"mesh_pairs", "192.168.7.0/24 . 192.168.2.0/24", false},
 		// where everyone reaches everyone the pairs are not kept: being part of home is enough
 		{"lan_ok", "192.168.3.0/24", true},
 		// the internet alone

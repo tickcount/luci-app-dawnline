@@ -659,8 +659,19 @@
 .swrow:hover {
   background: color-mix(in srgb, var(--field), var(--knob) 50%);
 }
-.kinds + .swrow {
+.kinds + .swrow,
+.kinds + .route-rows {
   margin: 16px 0 12px;
+}
+/* A box that folds while what it holds may change height (ui/fold.ts foldRow): one grid row whose share runs,
+   over a plain box that can shrink to nothing. */
+.route-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.route-fold > .fold-in {
+  min-height: 0;
+  min-width: 0;
 }
 .swrow .gi {
   width: 28px;

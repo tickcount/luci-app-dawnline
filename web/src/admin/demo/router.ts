@@ -101,7 +101,7 @@ export function interfaces(id: string): InterfacesData | null {
       lan_devices: [],
       lan_like: false,
       device_mesh: true,
-      mesh: id === SERVER.id ? 'circles' : 'off',
+      mesh: id === SERVER.id ? 'all' : 'off',
     },
     like_home: { active: false },
     effective: {
@@ -134,6 +134,34 @@ export function interfaces(id: string): InterfacesData | null {
       dev(ifname, { category: 'vpn', kind: 'vpn', up: id === SERVER.id, proto: 'amneziawg', zone: 'lan', own: true }),
     ],
     lan_only: PEOPLE.filter((p) => p.access === 'lan').length,
+    // What each device's configuration says of the server's settings. A router finds out by trying each setting on
+    // the device; this made-up one has no configurations to try, so it answers by what its cast is: a device's own
+    // MTU or keep-alive, the server's DNS for whoever has the internet, the networks for whoever lists them.
+    feeds: Object.fromEntries(
+      status('en')
+        .people.filter((p) => p.server === id)
+        .flatMap((p) =>
+          p.devices.map((d) => {
+            const lists = p.access === 'lan' || (p.access === 'both' && d.routes_listed);
+            const says: InterfacesData['feeds'][string] = [];
+            if (!d.mtu) says.push('mtu');
+            if (d.keepalive == null) says.push('keepalive');
+            if (p.access !== 'lan') says.push('dns');
+            if (lists) says.push('routes');
+            if (lists && !p.home_nets?.length) says.push('home');
+            return [d.id, says];
+          }),
+        ),
+    ),
+    // the demo's cast has the whole home or none of it: a row for each kind of access, as a router answers
+    reach: (['internet', 'lan', 'both'] as const).map((access) => ({
+      access,
+      people: id === SERVER.id ? PEOPLE.filter((p) => p.access === access).length : 0,
+      internet: access === 'lan' ? ('own' as const) : ('direct' as const),
+      home: access === 'internet' ? null : ('all' as const),
+      router: access === 'internet' ? ('dns' as const) : ('all' as const),
+      each: access === 'internet' || id !== SERVER.id ? ('no' as const) : ('yes' as const),
+    })),
   };
 }
 

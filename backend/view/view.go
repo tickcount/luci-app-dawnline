@@ -14,17 +14,12 @@ import (
 	"github.com/tickcount/luci-app-dawnline/backend/awg"
 	"github.com/tickcount/luci-app-dawnline/backend/handout"
 	"github.com/tickcount/luci-app-dawnline/backend/ipnet"
+	"github.com/tickcount/luci-app-dawnline/backend/issued"
 	"github.com/tickcount/luci-app-dawnline/backend/model"
 	"github.com/tickcount/luci-app-dawnline/backend/state"
 	"github.com/tickcount/luci-app-dawnline/backend/usage"
 	"github.com/tickcount/luci-app-dawnline/backend/zone"
 )
-
-// Issued is what a device was last given: its configuration's fingerprint, and when.
-type Issued struct {
-	FP string  `json:"fp"`
-	TS float64 `json:"ts"`
-}
 
 // World is everything a view is made from.
 type World struct {
@@ -40,8 +35,18 @@ type World struct {
 	// Link is each device's link trouble; Setup what its link does right now (nil: no watcher tells).
 	Link  map[string]any
 	Setup map[string]any
+	// Knocked is when each device its tunnel does not hold last tried to connect (it is kept out: its person
+	// is stopped, or it is turned off); OldKey, who knocks right now with the key they had before their new
+	// ones. nil: nobody tells (no watcher, or a module that does not say).
+	Knocked map[string]int64
+	OldKey  map[string]bool
+	// WireSince is when each server's side of what both ends must agree on last changed (unix seconds; no
+	// entry: not known, or not since this was kept track of).
+	WireSince map[string]int64
+	// Moved is when the router's public address last changed (unix seconds; 0: it has not, as far as is known).
+	Moved int64
 	// Issued is what each device was last given; Reconnect when each was set up again.
-	Issued    map[string]Issued
+	Issued    map[string]issued.Entry
 	Reconnect map[string]float64
 	// Home is the home networks a person reaches on their server (the router's own; nil: none).
 	Home func(srv *model.Server, p *model.Person) []string
@@ -51,31 +56,55 @@ type World struct {
 
 // Device is a device as the pages show it.
 type Device struct {
-	ID            string       `json:"id"`
-	Name          string       `json:"name"`
-	Kind          string       `json:"kind"`
-	Address       string       `json:"address"`
-	Disabled      bool         `json:"disabled"`
-	Created       int          `json:"created"`
-	CreatedBy     string       `json:"created_by"`
-	Online        bool         `json:"online"`
-	Handshake     int64        `json:"handshake"`
-	Endpoint      string       `json:"endpoint"`
-	Active        bool         `json:"active"`
-	Month         usage.Pair   `json:"month"`
-	Total         usage.Pair   `json:"total"`
-	Spark         []usage.Pair `json:"spark"`
-	Hostname      string       `json:"hostname"`
-	BrowserKey    bool         `json:"browser_key"`
-	ConfigStale   bool         `json:"config_stale"`
-	ConfigIssued  float64      `json:"config_issued"`
-	LanBypass     bool         `json:"lan_bypass"`
-	MTU           int          `json:"mtu"`
-	Keepalive     *int         `json:"keepalive"`
-	MTUUsed       *int         `json:"mtu_used"`
-	KeepaliveUsed *int         `json:"keepalive_used"`
-	Link          any          `json:"link"`
-	Setup         any          `json:"setup"`
+	ID         string       `json:"id"`
+	Name       string       `json:"name"`
+	Kind       string       `json:"kind"`
+	Address    string       `json:"address"`
+	Disabled   bool         `json:"disabled"`
+	Created    int          `json:"created"`
+	CreatedBy  string       `json:"created_by"`
+	Online     bool         `json:"online"`
+	Handshake  int64        `json:"handshake"`
+	Endpoint   string       `json:"endpoint"`
+	Active     bool         `json:"active"`
+	Month      usage.Pair   `json:"month"`
+	Total      usage.Pair   `json:"total"`
+	Spark      []usage.Pair `json:"spark"`
+	Hostname   string       `json:"hostname"`
+	BrowserKey bool         `json:"browser_key"`
+	// KeyForgotten: the router let go of its private key once it connected with it (BrowserKey is true then
+	// too): no configuration is shown for it again, only new keys set it up anew.
+	KeyForgotten bool `json:"key_forgotten,omitempty"`
+	// ConfigStale: the configuration it would get now is not the one it was given; ConfigBroken: and what
+	// it must share with the server to connect is among what changed (the one it holds no longer connects).
+	ConfigStale  bool    `json:"config_stale"`
+	ConfigBroken bool    `json:"config_broken"`
+	ConfigIssued float64 `json:"config_issued"`
+	// LanBypass is how its configuration was last made (the set-up's choice, offered again when it is set
+	// up anew); RoutesListed, that this configuration names the networks it sends into the tunnel one by
+	// one, so it changes when they do.
+	LanBypass    bool `json:"lan_bypass"`
+	RoutesListed bool `json:"routes_listed"`
+	// Route is "home" for a device set up to send the home alone into the tunnel by its own choice (its
+	// person may send the internet through it too); left out for every other, whose route LanBypass says.
+	Route string `json:"route,omitempty"`
+	// Target is the system of the app its configuration was last made for (handout.Targets), when known.
+	Target string `json:"target,omitempty"`
+	// SetUpAgain: it got new keys and has not connected with them yet. What it held before is still in its
+	// app, under the same name. OldKey: and it knocks with that right now.
+	SetUpAgain bool `json:"set_up_again,omitempty"`
+	OldKey     bool `json:"old_key,omitempty"`
+	// Knock is when it last tried to connect while its tunnel does not let it in (unix seconds).
+	Knock int64 `json:"knock,omitempty"`
+	// Stranded: it was connected when the router's public address changed and has not come back since. An app
+	// looks the server's name up when its tunnel starts and keeps that address: it is still trying the old one.
+	Stranded      bool `json:"stranded,omitempty"`
+	MTU           int  `json:"mtu"`
+	Keepalive     *int `json:"keepalive"`
+	MTUUsed       *int `json:"mtu_used"`
+	KeepaliveUsed *int `json:"keepalive_used"`
+	Link          any  `json:"link"`
+	Setup         any  `json:"setup"`
 	// Behind is the networks behind a router, as the settings have them; then what its owner asked for on
 	// their own page and how it stands (model.Device has each).
 	Behind       []string `json:"behind,omitempty"`
@@ -115,9 +144,13 @@ type Person struct {
 	Note     *string   `json:"note,omitempty"`
 	Services *[]string `json:"services,omitempty"`
 	HomeNets *[]string `json:"home_nets,omitempty"`
-	Circle   *string   `json:"circle,omitempty"`
-	Created  *int      `json:"created,omitempty"`
-	CodeSet  *int      `json:"code_set,omitempty"`
+	// Home is how much of the home, where the settings say it outright: "all", or "places" (HomeNets and
+	// Services together, and nothing else). Left out for settings from before it, where Access and the two
+	// lists say it their old way (model.Permit).
+	Home    string  `json:"home,omitempty"`
+	Circle  *string `json:"circle,omitempty"`
+	Created *int    `json:"created,omitempty"`
+	CodeSet *int    `json:"code_set,omitempty"`
 }
 
 func dayKey(ts int64) string { return time.Unix(ts, 0).In(zone.Local()).Format("2006-01-02") }
@@ -280,8 +313,13 @@ func (w *World) DeviceOf(d *model.Device, labels map[string]string) Device {
 	if hs == 0 && u != nil {
 		hs = int64(u.Handshake)
 	}
+	again, oldKey := false, false
 	if since := w.Reconnect[d.ID]; since != 0 && float64(hs) <= since {
-		hs = 0
+		hs, again = 0, true
+		// Right after its new keys the device still runs what it held, and knocks with it: that is how every
+		// set-up anew begins, and says nothing yet. Only knocks that go on once its owner had the time to add
+		// the new configuration mean it was not added.
+		oldKey = w.OldKey[d.ID] && float64(w.Now)-since >= oldKeyAfter
 	}
 	online := false
 	if hs > 0 && has {
@@ -299,7 +337,7 @@ func (w *World) DeviceOf(d *model.Device, labels map[string]string) Device {
 		ID: d.ID, Name: d.Name, Kind: d.Kind, Address: d.Address, Disabled: d.Disabled, Created: d.Created, CreatedBy: d.CreatedBy,
 		Online: online, Handshake: hs, Active: has,
 		Month: recent(u, 30, w.Now), Spark: Spark(u, 7, w.Now),
-		BrowserKey: d.PrivateKey == "", LanBypass: d.LanBypass, MTU: d.MTU, Keepalive: d.Keepalive, Behind: d.Behind,
+		BrowserKey: d.PrivateKey == "", KeyForgotten: d.KeyForgotten > 0, SetUpAgain: again, OldKey: oldKey, Knock: w.Knocked[d.ID], MTU: d.MTU, Keepalive: d.Keepalive, Behind: d.Behind,
 		Waiting: d.Waiting, Ask: d.Ask, Asked: d.Asked, Declined: d.Declined, DeclinedNets: d.DeclinedNets,
 	}
 	if ep := endpointIP(peer.Endpoint); ep != "" {
@@ -319,18 +357,32 @@ func (w *World) DeviceOf(d *model.Device, labels map[string]string) Device {
 		v.Hostname = l + "." + p.ID + "." + m.Settings.Domain
 	}
 	if was, ok := w.Issued[d.ID]; ok {
-		var home []string
-		if w.Home != nil && srv != nil {
-			home = w.Home(srv, p)
+		v.LanBypass, v.RoutesListed, v.Target = was.Bypass, was.Lists(), was.Target
+		if p != nil && was.Home && handout.Route(p.Permit(), was.Offer) == "home" {
+			v.Route, v.RoutesListed = "home", true
 		}
-		// Its configuration changed since it was last shown or downloaded.
-		v.ConfigStale = was.FP != handout.Fingerprint(m, d, home)
-		v.ConfigIssued = was.TS
+		if was.FP != "" {
+			var home []string
+			if w.Home != nil && srv != nil {
+				home = w.Home(srv, p)
+			}
+			// Its configuration changed since it was last shown or downloaded, made the same way.
+			v.ConfigStale = !handout.Matches(was.FP, m, d, home, was.Offer)
+			v.ConfigIssued = was.TS
+			// A record from before the second fingerprint was kept says nothing of this. Neither is a device
+			// broken that has shaken hands since its server's side last changed: it holds the new values,
+			// however it came by them (the admin showing its set-up marks nothing as given).
+			v.ConfigBroken = v.ConfigStale && was.Wire != "" && was.Wire != handout.Wire(m, d)
+			if since := w.WireSince[p.Server]; v.ConfigBroken && since != 0 && hs > since {
+				v.ConfigBroken = false
+			}
+		}
 	}
 	if srv != nil {
 		mtu, ka := model.DeviceMTU(srv, d), model.DeviceKeepalive(srv, d)
 		v.MTUUsed, v.KeepaliveUsed = &mtu, &ka
 	}
+	v.Stranded = srv != nil && has && !online && !d.Disabled && stranded(hs, w.Moved, w.Now, int64(model.OnlineWindowOf(srv, d)), m.EndpointHost(srv))
 	if l, ok := w.Link[d.ID]; ok {
 		v.Link = l
 	}
@@ -361,7 +413,7 @@ func (w *World) PersonOf(p *model.Person, admin bool) Person {
 	}
 	sort.SliceStable(devs, func(i, j int) bool { return devs[i].Created < devs[j].Created })
 	v := Person{
-		ID: p.ID, Name: p.Name, Server: p.Server, Access: p.Access, DeviceLimit: p.DeviceLimit, Expires: p.Expires,
+		ID: p.ID, Name: p.Name, Server: p.Server, Access: p.Permit().Word(), DeviceLimit: p.DeviceLimit, Expires: p.Expires,
 		QuotaGB: p.QuotaGB, QuotaPeriod: p.QuotaPeriod,
 		QuotaUsed: state.Usage(p, w.Usage, w.Now), QuotaLimit: state.QuotaBytes(p, w.Now),
 		DNSMode: p.DNSMode, Paused: p.Paused, State: state.Of(m, p, w.Usage, w.Now),
@@ -392,6 +444,7 @@ func (w *World) PersonOf(p *model.Person, admin bool) Person {
 		link := len(hosts) > 0 && PortalLink(m, p, hosts[0]) != ""
 		services, nets := p.Services, p.HomeNets
 		v.HasLink, v.Note, v.Services, v.HomeNets, v.Circle, v.Created, v.CodeSet = &link, &p.Note, &services, &nets, &p.Circle, &p.Created, &p.CodeSet
+		v.Home = p.HomeForm
 	}
 	return v
 }
@@ -738,4 +791,30 @@ func (w *World) PlacesOf(cache *PlaceCache, own map[string]bool) Places {
 		v.Home = &HomePlace{Lat: h.Lat, Lon: h.Lon, City: h.City, Country: h.Country, CC: h.CC, ASN: h.ASN, Org: h.Org}
 	}
 	return v
+}
+
+// oldKeyAfter is the seconds after a device's new keys before its knocks with the old ones are told: the time
+// it takes to add a configuration in an app, with room.
+const oldKeyAfter = 120
+
+const (
+	// strandedAfter is how long after the address changed a device is given to come back by itself (an app
+	// that looks the name up again, the record's own delay), strandedFor how long the change still explains it.
+	strandedAfter = 600
+	strandedFor   = 3 * 86400
+)
+
+// stranded tells a device left behind by a change of the router's public address at `moved`: it last shook
+// hands before it, close enough to have been connected then (within its online window), and the change is
+// neither too fresh to tell nor too old to matter. Only where devices reach the server by a name: with an
+// address written into their configurations they need new ones, which is said elsewhere.
+func stranded(hs, moved, now, window int64, host string) bool {
+	if moved == 0 || hs == 0 || hs >= moved || moved-hs > window {
+		return false
+	}
+	if now-moved < strandedAfter || now-moved > strandedFor {
+		return false
+	}
+	_, literal := ipnet.IP(host)
+	return host != "" && !literal && !strings.Contains(host, ":")
 }

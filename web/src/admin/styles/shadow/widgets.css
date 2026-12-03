@@ -314,37 +314,6 @@
   flex-direction: column;
   gap: 8px;
 }
-/* the circle under home's block: a row as the switch rows are (glass, name), the circle's pill at its end */
-.kt-rcircle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 62px;
-  padding: 8px 10px 8px 14px;
-  border-radius: var(--r-row);
-  background: var(--field);
-}
-.kt-rcircle .gi {
-  width: 28px;
-  height: 28px;
-  flex: none;
-}
-.kt-rcircle > b {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 500;
-  letter-spacing: -0.015em;
-}
-.kt-rcircle .pill-link {
-  background: color-mix(in srgb, var(--knob) 65%, var(--field));
-}
-.kt-rc-v {
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--text-2);
-}
 .kt-rrow {
   display: flex;
   align-items: flex-start;
@@ -423,16 +392,6 @@ button.kt-tchip {
 }
 button.kt-tchip:active {
   transform: scale(0.96);
-}
-.kt-circle {
-  cursor: pointer;
-  font: 500 14px/20px var(--font);
-}
-.kt-cdot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-3);
 }
 /* a row of what of home: its label over the chips only where the two do not fit side by side (a segmented track:
    under 440) */

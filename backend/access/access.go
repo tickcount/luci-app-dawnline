@@ -31,8 +31,10 @@ type Ctx struct {
 	States map[string]string
 	Peers  map[string]awg.Peer
 	Online func(d *model.Device, peer awg.Peer) bool
-	Snap   *netview.Snapshot
-	T      *i18n.Catalog
+	// Offer is how a device's configuration was last made (nil: every one the plain way).
+	Offer func(d *model.Device) handout.Offer
+	Snap  *netview.Snapshot
+	T     *i18n.Catalog
 }
 
 // Said is a refusal to check at all, as a sentence to translate and what goes into it.
@@ -101,11 +103,11 @@ func (w *walk) cantReach(who string, disabled bool, st string) string {
 func (w *walk) accessText(a string) string {
 	switch a {
 	case "lan":
-		return w.T.T("Home only")
+		return w.T.T("Home network")
 	case "internet":
-		return w.T.T("Internet only")
+		return w.T.T("Internet")
 	case "both":
-		return w.T.T("Home and Internet")
+		return w.T.T("Home network + Internet")
 	}
 	return a
 }
@@ -113,11 +115,11 @@ func (w *walk) accessText(a string) string {
 func (w *walk) hasAccess(name, a string) string {
 	switch a {
 	case "lan":
-		return w.f("%s has Home only", name)
+		return w.f(`%s has "Home network" access`, name)
 	case "internet":
-		return w.f("%s has Internet only", name)
+		return w.f(`%s has "Internet" access`, name)
 	}
-	return w.f("%s has Home and Internet", name)
+	return w.f(`%s has "Home network + Internet" access`, name)
 }
 
 func (w *walk) reaches(name string, devs []string) string {
@@ -204,10 +206,13 @@ func (w *walk) behindStep(t target) Step {
 	return Step{true, w.f("%s is behind %s", t.ip, who), w.f("%s: the tunnel carries this network, and the rules see a host there as they see the router.", t.net)}
 }
 
-// personHome is the home networks a person reaches: all of the server's, or the interfaces ticked on their page.
+// personHome is the home networks a person's configuration names and, for somebody who is part of home, the
+// ones they reach: all of the server's, or the interfaces picked for them (Permit.Sent).
 func (w *walk) personHome(srv *model.Server, p *model.Person) (all bool, nets, devs []string) {
 	_, home, every, _ := w.Snap.ServerNet(srv)
-	if len(p.HomeNets) == 0 {
+	pt := p.Permit()
+	sent := pt.Sent
+	if pt.SentAll {
 		for _, h := range home {
 			devs = append(devs, h.Dev)
 		}
@@ -215,7 +220,7 @@ func (w *walk) personHome(srv *model.Server, p *model.Person) (all bool, nets, d
 	}
 	var picked []string
 	for _, h := range home {
-		for _, want := range p.HomeNets {
+		for _, want := range sent {
 			if want == h.Dev {
 				picked = append(picked, h.Nets...)
 				devs = append(devs, h.Dev)
@@ -224,6 +229,26 @@ func (w *walk) personHome(srv *model.Server, p *model.Person) (all bool, nets, d
 		}
 	}
 	return false, ipnet.Collapse(picked), devs
+}
+
+// host is the single address given to somebody (a home service of theirs) that a target is, with its port
+// open to them, and the names of all they were given.
+func (w *walk) host(pt model.Permit, t target) (hit *model.Service, names []string) {
+	for _, sid := range pt.Hosts {
+		s := w.m.Services[sid]
+		if s == nil {
+			continue
+		}
+		names = append(names, s.Name)
+		open := len(s.Ports) == 0 || t.port == 0
+		for _, port := range s.Ports {
+			open = open || port == strconv.Itoa(t.port)
+		}
+		if s.Address == t.ip && open {
+			hit = s
+		}
+	}
+	return hit, names
 }
 
 // homeDevOf is the home network (interface) of a server that holds an address.
@@ -262,7 +287,7 @@ func (w *walk) personOK(p *model.Person, d *model.Device) Step {
 	if st := w.state(p); st != "active" {
 		return Step{false, w.cantConnect(p.Name, st), ""}
 	}
-	return Step{true, w.f("%s is active", p.Name), w.accessText(p.Access)}
+	return Step{true, w.f("%s is active", p.Name), w.accessText(p.Permit().Word())}
 }
 
 func (w *walk) connected(d *model.Device, who string) Step {
@@ -274,13 +299,6 @@ func (w *walk) connected(d *model.Device, who string) Step {
 		return Step{false, w.f("%s isn't connected right now", who), w.T.T("The router reaches it only while its VPN is on.")}
 	}
 	return Step{true, w.f("%s is connected", who), ""}
-}
-
-func (w *walk) circle(p *model.Person) *model.Circle {
-	if c := w.m.Circles[p.Circle]; c != nil && c.Server == p.Server {
-		return c
-	}
-	return nil
 }
 
 // fromDevice: a device to somewhere, the router, home, another device or the internet.
@@ -298,8 +316,13 @@ func (w *walk) fromDevice(d *model.Device, t target) []Step {
 	if !steps[0].OK {
 		return steps
 	}
+	pt := p.Permit()
 	all, homeNets, homeDevs := w.personHome(srv, p)
-	allowed := handout.AllowedIPs(m, srv, p, d, homeNets)
+	var offer handout.Offer
+	if w.Offer != nil {
+		offer = w.Offer(d)
+	}
+	allowed := handout.AllowedIPs(m, srv, p, d, homeNets, offer)
 	via := func(ip string) Step {
 		// the configuration's own words: the option and its value
 		var v4 []string
@@ -332,27 +355,17 @@ func (w *walk) fromDevice(d *model.Device, t target) []Step {
 		if q == nil || q.Server != p.Server {
 			return append(steps, Step{false, w.f("%s is on another server", who), T.T("Devices of different servers never reach each other.")})
 		}
-		if !p.HomeAccess() {
-			return append(steps, Step{false, w.hasAccess(p.Name, p.Access), T.T("Only people with home access reach other devices.")})
+		if !pt.Member {
+			return append(steps, Step{false, w.hasAccess(p.Name, pt.Word()), T.T("Only people with home access reach other devices.")})
 		}
-		if !q.HomeAccess() {
-			return append(steps, Step{false, w.hasAccess(q.Name, q.Access), T.T("Only devices of people with home access can be reached.")})
+		if qt := q.Permit(); !qt.Member {
+			return append(steps, Step{false, w.hasAccess(q.Name, qt.Word()), T.T("Only devices of people with home access can be reached.")})
 		}
 		if srv.Mesh == "off" {
 			return append(steps, Step{false, w.f(`"Devices reach each other" is off on %s`, srv.Name), T.T("Server → Access → Home network.")})
 		}
-		if srv.Mesh == "circles" && q.ID != p.ID {
-			a, b := w.circle(p), w.circle(q)
-			if a == nil || b == nil || a.ID != b.ID {
-				name := func(c *model.Circle) string {
-					if c == nil {
-						return T.T("no circle")
-					}
-					return c.Name
-				}
-				return append(steps, Step{false, w.f("%s and %s are not in one circle", p.Name, q.Name), p.Name + ": " + name(a) + " · " + q.Name + ": " + name(b)})
-			}
-			steps = append(steps, Step{true, w.f("Both are in %s", a.Name), T.T("Devices in one circle reach each other.")})
+		if srv.Mesh == "own" && q.ID != p.ID {
+			return append(steps, Step{false, w.f("On %s each person's devices reach only each other", srv.Name), T.T("Server → Access → Home network.")})
 		} else if q.ID == p.ID {
 			steps = append(steps, Step{true, w.f("Both are %s's devices", p.Name), ""})
 		} else {
@@ -365,7 +378,7 @@ func (w *walk) fromDevice(d *model.Device, t target) []Step {
 	}
 	// a device that keeps its own local network out of the tunnel sends a private address there, router or
 	// home address alike: it never reaches this router's rules
-	if d.LanBypass && p.Access != "lan" && inNets(t.ip, allowed) == "" {
+	if offer.Lists() && handout.Route(pt, offer) == "local" && inNets(t.ip, allowed) == "" {
 		return append(steps, via(t.ip))
 	}
 	// the router itself
@@ -383,10 +396,12 @@ func (w *walk) fromDevice(d *model.Device, t target) []Step {
 			steps = append(steps, Step{true, w.f("%s is this router: DNS is open to everyone", t.ip), ""})
 		case portal:
 			steps = append(steps, Step{true, w.f("%s is this router: the personal portal is open to everyone", t.ip), ""})
-		case !p.HomeAccess():
-			detail := w.f("%s has Internet only: only DNS and the portal on the router.", p.Name)
-			if p.Access == "lan" {
-				detail = w.f("%s has Home only: only DNS and the portal on the router.", p.Name)
+		case !pt.Member:
+			detail := w.f(`%s has "Internet" access: only DNS and the portal on the router.`, p.Name)
+			if pt.Internet && pt.Home {
+				detail = w.f("%s has single home addresses, not the home network: only DNS and the portal on the router.", p.Name)
+			} else if !pt.Internet {
+				detail = w.f(`%s has "Home network" access: only DNS and the portal on the router.`, p.Name)
 			}
 			return append(steps, Step{false, w.f("%s is this router", t.ip), detail})
 		default:
@@ -408,27 +423,24 @@ func (w *walk) fromDevice(d *model.Device, t target) []Step {
 	}
 	// home
 	wan, _, _, zones := w.Snap.ServerNet(srv)
-	if hdev := w.homeDevOf(srv, t.ip); hdev != "" {
-		if p.Access == "internet" {
-			return append(steps, Step{false, w.f("%s is at home (%s)", t.ip, hdev), w.f("%s has Internet only.", p.Name)})
+	hdev := w.homeDevOf(srv, t.ip)
+	// A single address given to somebody is let through wherever it is: the firewall asks for the address and
+	// the port, not for a home network around it (nft: svc_ok, svc_host). Outside the server's home networks
+	// the router's own routes and firewall have the last word, which is said.
+	if hit, _ := w.host(pt, t); hdev == "" && hit != nil {
+		detail := T.T("All ports")
+		if len(hit.Ports) > 0 {
+			detail = w.f("Ports %s", strings.Join(hit.Ports, ", "))
 		}
-		if p.Access == "lan" && len(p.Services) > 0 {
-			var hit *model.Service
-			var names []string
-			for _, sid := range p.Services {
-				s := m.Services[sid]
-				if s == nil {
-					continue
-				}
-				names = append(names, s.Name)
-				open := len(s.Ports) == 0 || t.port == 0
-				for _, port := range s.Ports {
-					open = open || port == strconv.Itoa(t.port)
-				}
-				if s.Address == t.ip && open {
-					hit = s
-				}
-			}
+		return append(steps, Step{true, w.f("%s is %s, one of %s's home services", t.ip, hit.Name, p.Name), detail}, via(t.ip),
+			Step{true, T.T("Dawnline lets it through"), w.f("%s is in none of %s's home networks: where it goes from here is up to the router's own routes and firewall.", t.ip, srv.Name)})
+	}
+	if hdev != "" {
+		if !pt.Home {
+			return append(steps, Step{false, w.f("%s is at home (%s)", t.ip, hdev), w.f(`%s has "Internet" access.`, p.Name)})
+		}
+		if !pt.Member {
+			hit, names := w.host(pt, t)
 			if hit == nil {
 				what := t.ip
 				if t.port != 0 {
@@ -436,6 +448,13 @@ func (w *walk) fromDevice(d *model.Device, t target) []Step {
 				}
 				return append(steps, Step{false, w.f("%s is not one of %s's home services", what, p.Name), w.f("Allowed: %s", strings.Join(names, ", "))})
 			}
+			detail := T.T("All ports")
+			if len(hit.Ports) > 0 {
+				detail = w.f("Ports %s", strings.Join(hit.Ports, ", "))
+			}
+			steps = append(steps, Step{true, w.f("%s is %s, one of %s's home services", t.ip, hit.Name, p.Name), detail})
+		} else if hit, _ := w.host(pt, t); hit != nil && inNets(t.ip, homeNets) == "" {
+			// outside their networks, and given to them by itself
 			detail := T.T("All ports")
 			if len(hit.Ports) > 0 {
 				detail = w.f("Ports %s", strings.Join(hit.Ports, ", "))
@@ -461,8 +480,11 @@ func (w *walk) fromDevice(d *model.Device, t target) []Step {
 	if inNets(t.ip, []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16"}) != "" {
 		return append(steps, Step{false, w.f("%s isn't in %s's home network", t.ip, srv.Name), T.T("Private addresses outside the home network are blocked.")})
 	}
-	if p.Access == "lan" {
-		return append(steps, Step{true, w.f("%s is on the internet", t.ip), w.f("%s has Home only: their device's own internet reaches it, not the tunnel.", p.Name)})
+	if pt.Internet && handout.Route(pt, offer) == "home" {
+		return append(steps, Step{true, w.f("%s is on the internet", t.ip), T.T("Internet through VPN is off on this device: its own internet reaches it, not the tunnel.")})
+	}
+	if !pt.Internet {
+		return append(steps, Step{true, w.f("%s is on the internet", t.ip), w.f(`%s has "Home network" access: their device's own internet reaches it, not the tunnel.`, p.Name)})
 	}
 	leaves := T.T("It leaves through the WAN.")
 	if srv.LanLike {
@@ -493,9 +515,9 @@ func (w *walk) toDevice(ip string, d *model.Device) []Step {
 		return []Step{{false, w.f("%s isn't in %s's home network", ip, srv.Name), T.T("Only home devices reach people's devices.")}}
 	}
 	steps := []Step{{true, w.f("%s is at home (%s)", ip, hdev), ""}}
-	if !p.HomeAccess() {
-		title := w.hasAccess(p.Name, p.Access)
-		if p.Access == "lan" {
+	if pt := p.Permit(); !pt.Member {
+		title := w.hasAccess(p.Name, pt.Word())
+		if pt.Home {
 			title = w.f("%s has only some home services", p.Name)
 		}
 		return append(steps, Step{false, title, T.T("Home devices reach only people with home access.")})

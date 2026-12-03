@@ -29,3 +29,16 @@ document.addEventListener(
   },
   true,
 );
+
+// A profile is a file the browser asks the router for by itself, past the page: here no router is behind the
+// link, so the tap says what it would do.
+document.addEventListener(
+  'click',
+  (e) => {
+    if (!(e.target as Element).closest?.('a[href*="/api/devices/"][href*="/profile"]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toast(_('A real router hands the profile to Settings here'));
+  },
+  true,
+);

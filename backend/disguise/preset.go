@@ -47,8 +47,8 @@ var Methods = []string{"off", "balanced", "max"}
 // Preset makes the disguise values of a method (dawnline.awg obf_preset):
 //
 //	off      plain WireGuard-compatible packets
-//	balanced AmneziaWG 2.0: junk packets, random headers, padded cookie and data packets, DNS-shaped
-//	         signature packets
+//	balanced AmneziaWG 2.0: junk packets, packet types as ranges (another number in every packet), padded
+//	         cookie and data packets, DNS-shaped signature packets
 //	max      AmneziaWG 3.1: protected headers, random trailers, padding, jittered timers and a DNS-like
 //	         first packet, the values AmneziaVPN itself uses for 3.1 servers
 func Preset(name string) []Pair {
@@ -79,18 +79,36 @@ func Preset(name string) []Pair {
 		s2 = randInt(15, 64)
 	}
 	o := []Pair{{"jc", i(randInt(4, 8))}, {"jmin", i(jmin)}, {"jmax", i(jmin + randInt(150, 400))}, {"s1", i(s1)}, {"s2", i(s2)}}
-	used := map[int]bool{}
-	for _, k := range []string{"h1", "h2", "h3", "h4"} {
-		v := randInt(5, 2147483647)
-		for used[v] {
-			v = randInt(5, 2147483647)
-		}
-		used[v] = true
-		o = append(o, Pair{k, i(v)})
+	for n, r := range typeRanges() {
+		o = append(o, Pair{"h" + i(n+1), r})
 	}
 	// AmneziaWG 2.0: padded cookie and data packets (S4 costs MTU, kept small) and DNS-shaped signature
 	// packets before each handshake: what 1.0 traffic lacks and gets recognised by
 	return append(o, Pair{"s3", i(randInt(8, 48))}, Pair{"s4", i(randInt(4, 16))}, Pair{"i1", dnsQuery()}, Pair{"i2", dnsAnswer()})
+}
+
+// typeRanges draws the four packet types as ranges of their own, none sharing a value with another: with
+// a range AmneziaWG 2.0 writes another number of it into every packet, where one fixed number per type is
+// the same four bytes in every packet of a server, something to learn it by. Each range lies in a quarter
+// of the numbers a type may be (5 to 2^31-1, as the single values were drawn), the quarters dealt to the
+// types at random, so which type has the low numbers says nothing.
+func typeRanges() [4]string {
+	const lo, hi = 5, 2147483647
+	quarter := (hi - lo) / 4
+	var out [4]string
+	order := [4]int{0, 1, 2, 3}
+	for n := 3; n > 0; n-- {
+		m := randInt(0, n)
+		order[n], order[m] = order[m], order[n]
+	}
+	for n, q := range order {
+		base := lo + q*quarter
+		// a million values at the least, and never the whole quarter
+		width := randInt(1<<20, quarter/2)
+		from := base + randInt(0, quarter-width-1)
+		out[n] = strconv.Itoa(from) + "-" + strconv.Itoa(from+width)
+	}
+	return out
 }
 
 // Junk packets may be tiny; the ceiling keeps them under the path MTU.

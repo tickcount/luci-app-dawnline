@@ -323,6 +323,11 @@ msgstr "Сейчас добавить устройство нельзя: VPN-с�
 msgid "Address copied"
 msgstr "Адрес скопирован"
 
+#: web/src/portal/setup.ts
+msgctxt "step"
+msgid "Allow the download"
+msgstr "Разрешите загрузку"
+
 #: backend/i18n/portal-messages.js
 msgid "AmneziaWG is not installed (%s): install it in Dawnline → Components."
 msgstr "AmneziaWG не установлен (%s): установите его в Dawnline → Компоненты."
@@ -331,6 +336,10 @@ msgstr "AmneziaWG не установлен (%s): установите его в
 msgid "AmneziaWG is not installed: install it in Dawnline → Components."
 msgstr "AmneziaWG не установлен: установите его в Dawnline → Компоненты."
 
+#: web/src/portal/ui/wait-way.ts
+msgid "An old connection in its app is still on. Remove it there and add the new one."
+msgstr "В приложении осталось включённым старое подключение. Удалите его там и добавьте новое."
+
 #: web/src/portal/flows/add.ts
 msgid "Android phone"
 msgstr "Телефон Android"
@@ -338,6 +347,10 @@ msgstr "Телефон Android"
 #: web/src/portal/flows/add.ts
 msgid "Android tablet"
 msgstr "Планшет Android"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Another VPN may not hold there."
+msgstr "Другой VPN там может не удержаться."
 
 #: web/src/portal/main.ts
 msgid "Ask for a new one."
@@ -364,6 +377,18 @@ msgstr "Запрос отправлен: решает администратор
 msgid "At most %d people at once."
 msgstr "Не больше %d человек за раз."
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "Auto on Wi-Fi"
+msgstr "Сам на Wi-Fi"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Auto on a cable"
+msgstr "Сам по кабелю"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Auto on mobile data"
+msgstr "Сам в мобильной сети"
+
 #: web/src/shared/format.ts
 msgid "B"
 msgstr "Б"
@@ -387,10 +412,6 @@ msgstr "Не удаётся подключиться"
 #: web/src/portal/setup.ts
 msgid "Channel on"
 msgstr "Канал в"
-
-#: backend/i18n/portal-messages.js
-msgid "Circle %s: server %s does not exist."
-msgstr "Круг %s: сервера %s нет."
 
 #: web/src/portal/flows/behind.ts
 msgid "Clear"
@@ -503,6 +524,11 @@ msgstr "Скопируйте ключ"
 msgid "Copy the link"
 msgstr "Скопировать ссылку"
 
+#: web/src/portal/flows/setup-parts.ts
+msgctxt "in a sentence"
+msgid "Copy the link"
+msgstr "Скопируйте ссылку"
+
 #: web/src/portal/ui/feedback.ts
 msgid "Copying is blocked here. Select the text and copy it by hand."
 msgstr "Копирование здесь заблокировано. Выделите текст и скопируйте его вручную."
@@ -597,6 +623,11 @@ msgstr "Устройство %s (%s): публичный ключ совпада
 msgid "Device %s: person %s does not exist."
 msgstr "Устройство %s: человека %s нет."
 
+#: web/src/portal/setup.ts
+msgctxt "macOS"
+msgid "Device Management"
+msgstr "Управление устройством"
+
 #: backend/i18n/portal-messages.js
 msgid "Device limit must be between 1 and 32."
 msgstr "Лимит устройств: от 1 до 32."
@@ -681,6 +712,10 @@ msgstr "Скачать файл"
 msgid "Download the key"
 msgstr "Скачать ключ"
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "Download the profile"
+msgstr "Скачать профиль"
+
 #: web/src/portal/ui/bars.ts
 msgid "Downloaded"
 msgstr "Получено"
@@ -710,12 +745,16 @@ msgid "Enter: save, Esc: cancel"
 msgstr "Enter: сохранить, Esc: отменить"
 
 #: web/src/portal/flows/device-form.ts
-msgid "Except %s: those addresses lead to the home network."
-msgstr "Кроме %s: эти адреса ведут в домашнюю сеть."
+msgid "Except %s: those addresses lead to this server’s network."
+msgstr "Кроме %s: эти адреса ведут в сеть этого сервера."
 
 #: backend/i18n/portal-messages.js
 msgid "Extra data must be a positive number of GB."
 msgstr "Дополнительный трафик должен быть положительным числом ГБ."
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "First remove the tunnel %s from the app: it takes no second one of that name."
+msgstr "Сначала удалите в приложении туннель %s: второй с таким именем оно не примет."
 
 #: web/src/portal/flows/setup-parts.ts
 msgid "For computers and routers"
@@ -728,6 +767,11 @@ msgstr "С экрана «Домой» страница открывается �
 #: web/src/shared/format.ts
 msgid "GB"
 msgstr "ГБ"
+
+#: web/src/portal/setup.ts
+msgctxt "macOS"
+msgid "General"
+msgstr "Основные"
 
 #: web/src/portal/flows/setup-view.ts
 msgid "Get %s"
@@ -822,8 +866,17 @@ msgid "Insert"
 msgstr "Вставить"
 
 #: web/src/portal/setup.ts
+msgctxt "iOS"
+msgid "Install"
+msgstr "Установить"
+
+#: web/src/portal/setup.ts
 msgid "Install from"
 msgstr "Установить с сайта"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Install the profile"
+msgstr "Установить профиль"
 
 #: backend/i18n/portal-messages.js
 msgid "Interface name: 1-12 lowercase letters, digits or _."
@@ -833,6 +886,10 @@ msgstr "Имя интерфейса: 1–12 строчных латинских 
 #: web/src/shared/format.ts
 msgid "Internet"
 msgstr "Интернет"
+
+#: web/src/portal/flows/device-form.ts
+msgid "Internet through VPN"
+msgstr "Интернет через VPN"
 
 #: backend/i18n/portal-messages.js
 msgid "Invalid JSON."
@@ -865,6 +922,10 @@ msgstr "Устройство доходит до роутера, но подкл
 #: web/src/shared/format.ts
 msgid "It shares addresses with a network here"
 msgstr "Пересекается с сетью здесь"
+
+#: web/src/portal/ui/wait-way.ts
+msgid "It tries to connect with its old settings"
+msgstr "Пытается подключиться со старыми настройками"
 
 #: web/src/portal/flows/device-actions.ts
 msgid "Its connection stops working at once. You can add it again later."
@@ -899,19 +960,6 @@ msgstr "Не удалось создать ключ (нет случайных �
 msgid "Key generation failed."
 msgstr "Не удалось создать ключ."
 
-#: web/src/portal/flows/device-form.ts
-#: web/src/portal/page/devices.ts
-msgid "LAN Bypass"
-msgstr "Обход локальной сети"
-
-#: web/src/portal/flows/device-actions.ts
-msgid "LAN Bypass is off: add the updated connection"
-msgstr "Обход локальной сети выключен: добавьте обновлённое подключение"
-
-#: web/src/portal/flows/device-actions.ts
-msgid "LAN Bypass is on: add the updated connection"
-msgstr "Обход локальной сети включён: добавьте обновлённое подключение"
-
 #: web/src/portal/page/frame.ts
 msgid "Language"
 msgstr "Язык"
@@ -934,6 +982,10 @@ msgstr "Ссылка скопирована"
 #: web/src/portal/flows/add.ts
 msgid "Linux PC"
 msgstr "Компьютер с Linux"
+
+#: web/src/portal/flows/device-form.ts
+msgid "Local network access"
+msgstr "Доступ к локальной сети"
 
 #: web/src/shared/format.ts
 msgid "MB"
@@ -958,6 +1010,18 @@ msgstr "Месячный лимит трафика должен быть пол�
 #: web/src/portal/flows/add.ts
 msgid "Name"
 msgstr "Имя"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Needs AmneziaWG %s or newer: older versions refuse this configuration."
+msgstr "Нужен AmneziaWG %s или новее: старые версии не принимают эту конфигурацию."
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Needs V2RayTun %s or newer: older versions cannot look up the server’s name."
+msgstr "Нужен V2RayTun %s или новее: старые версии не умеют находить сервер по имени."
+
+#: web/src/portal/page/devices.ts
+msgid "Needs a new set-up"
+msgstr "Нужно настроить заново"
 
 #: web/src/portal/ui/net-chips.ts
 msgid "Network"
@@ -1061,6 +1125,10 @@ msgid "Nothing gets through until the limit is raised."
 msgstr "Ничего не проходит, пока лимит не поднимут."
 
 #: web/src/portal/flows/setup-parts.ts
+msgid "Nothing happened? Open this page in Safari. %s"
+msgstr "Ничего не произошло? Откройте эту страницу в Safari. %s"
+
+#: web/src/portal/flows/setup-parts.ts
 msgid "Nothing opened? %s and add it in the app."
 msgstr "Ничего не открылось? %s и добавьте его в приложении."
 
@@ -1076,17 +1144,13 @@ msgstr "Нечего менять."
 msgid "OR"
 msgstr "ИЛИ"
 
-#: web/src/portal/page/devices.ts
-msgid "Off"
-msgstr "Выкл."
+#: web/src/portal/flows/device-form.ts
+msgid "Off: the internet goes directly."
+msgstr "Выключен: интернет идёт напрямую."
 
 #: web/src/portal/setup.ts
 msgid "Official release on GitHub"
 msgstr "Официальная версия на GitHub"
-
-#: web/src/portal/page/devices.ts
-msgid "On"
-msgstr "Вкл."
 
 #: web/src/portal/page/notices.ts
 msgid "On %s."
@@ -1095,6 +1159,10 @@ msgstr "Дата окончания - %s."
 #: web/src/portal/setup.ts
 msgid "On GitHub"
 msgstr "На GitHub"
+
+#: web/src/portal/page/devices.ts
+msgid "On its old settings"
+msgstr "Со старыми настройками"
 
 #: web/src/portal/page/devices.ts
 msgid "On two devices at once"
@@ -1123,6 +1191,11 @@ msgid "Open %s"
 msgstr "Откройте %s"
 
 #: web/src/portal/setup.ts
+msgctxt "step"
+msgid "Open %s once"
+msgstr "Один раз откройте %s"
+
+#: web/src/portal/setup.ts
 msgid "Open a terminal in the folder with the file"
 msgstr "Откройте терминал в папке с файлом"
 
@@ -1142,6 +1215,11 @@ msgstr "Открыть на устройстве"
 #: web/src/portal/flows/secure.ts
 msgid "Open securely"
 msgstr "Открыть по HTTPS"
+
+#: web/src/portal/setup.ts
+msgctxt "step"
+msgid "Open the downloaded file"
+msgstr "Откройте скачанный файл"
 
 #: web/src/portal/flows/secure.ts
 msgid "Open the link securely"
@@ -1192,10 +1270,6 @@ msgid "Paused must be true or false."
 msgstr "Пауза: нужно true или false."
 
 #: backend/i18n/portal-messages.js
-msgid "Person %s: circle %s does not exist."
-msgstr "Человек %s: круга %s нет."
-
-#: backend/i18n/portal-messages.js
 msgid "Person %s: has the same personal link as %s."
 msgstr "Человек %s: личная ссылка совпадает со ссылкой человека %s."
 
@@ -1231,6 +1305,11 @@ msgstr "Наведите камеру устройства на код - там 
 msgid "Port must be 1-65535."
 msgstr "Порт: от 1 до 65535."
 
+#: web/src/portal/setup.ts
+msgctxt "iOS"
+msgid "Profile Downloaded"
+msgstr "Профиль загружен"
+
 #: web/src/shared/qr.ts
 msgid "QR code"
 msgstr "QR-код"
@@ -1264,6 +1343,10 @@ msgstr "Удалить"
 msgid "Remove %s?"
 msgstr "Удалить «%s»?"
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "Remove the old tunnel %s from the app: the profile adds a new one."
+msgstr "Удалите из приложения старый туннель %s: профиль добавит новый."
+
 #: web/src/portal/page/devices.ts
 msgid "Rename"
 msgstr "Переименовать"
@@ -1283,6 +1366,10 @@ msgstr "Слишком большой запрос."
 #: web/src/portal/page/access.ts
 msgid "Resets on %s, in %s. Your month began with your first connection."
 msgstr "Сбросится %s, через %s. Ваш месяц начался с первого подключения."
+
+#: web/src/portal/page/devices.ts
+msgid "Restart its VPN"
+msgstr "Перезапустите VPN"
 
 #: web/src/portal/flows/rename.ts
 msgid "Return to save, Esc to cancel"
@@ -1346,6 +1433,11 @@ msgstr "Настроить %s"
 msgid "Set up a server first."
 msgstr "Сначала настройте сервер."
 
+#: web/src/portal/setup.ts
+msgctxt "iOS"
+msgid "Settings"
+msgstr "Настройки"
+
 #: web/src/portal/page/devices.ts
 msgid "Settings changed"
 msgstr "Настройки изменились"
@@ -1404,6 +1496,11 @@ msgstr "Подсеть пересекается с %s."
 msgctxt "step"
 msgid "Switch to %s mode and connect"
 msgstr "Включите режим «%s» и подключитесь"
+
+#: web/src/portal/setup.ts
+msgctxt "macOS"
+msgid "System Settings"
+msgstr "Системные настройки"
 
 #: web/src/shared/format.ts
 msgid "TB"
@@ -1511,6 +1608,14 @@ msgstr "Роутер не принимает то, что отправляет �
 msgid "The router drops its traffic: the address does not match."
 msgstr "Роутер отбрасывает его трафик: адрес не совпадает."
 
+#: web/src/portal/page/devices.ts
+msgid "The router’s address changed: the app on this device may still try the old one. Turn its VPN off and on."
+msgstr "У роутера сменился адрес: приложение на этом устройстве может всё ещё идти на старый. Выключите и включите VPN."
+
+#: web/src/portal/page/devices.ts
+msgid "The server’s settings changed: this device connects again once it is set up anew."
+msgstr "Настройки сервера изменились: устройство снова подключится, когда его настроят заново."
+
 #: web/src/portal/flows/setup-parts.ts
 msgid "Then come back here and tap"
 msgstr "Затем вернитесь сюда и нажмите"
@@ -1526,6 +1631,10 @@ msgstr "Это подключение стоит на двух устройст�
 #: web/src/portal/page/devices.ts
 msgid "This device"
 msgstr "Это устройство"
+
+#: web/src/portal/page/devices.ts
+msgid "This device tries to connect with the settings it had before: add the new ones in its app."
+msgstr "Устройство пытается подключиться с прежними настройками: добавьте новые в его приложении."
 
 #: backend/i18n/portal-messages.js
 msgid "This key is already in use."
@@ -1547,9 +1656,29 @@ msgstr "Эта страница открыта без шифрования. Чт
 msgid "This router waits for an answer to its request: it has no configuration yet."
 msgstr "Роутер ждёт ответа на запрос: конфигурации у него пока нет."
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "Through Settings, as a profile"
+msgstr "Через «Настройки», профилем"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Through System Settings, as a profile"
+msgstr "Через «Системные настройки», профилем"
+
 #: web/src/portal/page/access.ts
 msgid "Through the router"
 msgstr "Через роутер"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "To have it turn on by itself, open this page in Safari. %s"
+msgstr "Чтобы VPN включался сам, откройте эту страницу в Safari. %s"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "To stop it turning on by itself: Settings › VPN › the tunnel › Connect On Demand."
+msgstr "Чтобы он перестал включаться сам: Настройки › VPN › туннель › Подключать по запросу."
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "To stop it turning on by itself: remove the profile in System Settings › General › Device Management."
+msgstr "Чтобы он перестал включаться сам: удалите профиль в Системных настройках › Основные › Управление устройством."
 
 #: web/src/portal/page/access.ts
 #: web/src/portal/page/devices.ts
@@ -1569,6 +1698,18 @@ msgstr "Туннель"
 #: web/src/portal/page/devices.ts
 msgid "Turned down"
 msgstr "Отклонено"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Turns on when Wi-Fi is out of reach."
+msgstr "Включается, когда рядом нет Wi-Fi."
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Turns on when the Mac is on a wired network."
+msgstr "Включается, когда Mac подключён по кабелю."
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Turns on when the device joins a network."
+msgstr "Включается, когда устройство входит в сеть."
 
 #: web/src/portal/flows/setup-view.ts
 msgid "Two steps, about a minute"
@@ -1625,10 +1766,6 @@ msgstr "Отправлено"
 #: web/src/portal/flows/setup-parts.ts
 msgid "V2RayTun needs administrator rights for this mode: it offers to restart with them."
 msgstr "Для этого режима V2RayTun нужны права администратора: приложение предложит перезапуститься с ними."
-
-#: web/src/portal/flows/setup-parts.ts
-msgid "V2RayTun reaches the server by its IP address, not its hostname: if the address changes, add the connection again."
-msgstr "V2RayTun подключается к серверу по IP-адресу, а не по доменному имени: если адрес сменится, добавьте подключение заново."
 
 #: web/src/portal/setup.ts
 msgid "V2RayTun’s own channel: news and updates of the app."
@@ -1795,9 +1932,17 @@ msgstr[0] "закончится примерно через %s день, %s"
 msgstr[1] "закончится примерно через %s дня, %s"
 msgstr[2] "закончится примерно через %s дней, %s"
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "iOS will say the profile is not signed: it is made for this device alone."
+msgstr "iOS скажет, что профиль не подписан: он сделан только для этого устройства."
+
 #: web/src/shared/format.ts
 msgid "just now"
 msgstr "только что"
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "macOS will say the profile is not signed: it is made for this device alone."
+msgstr "macOS скажет, что профиль не подписан: он сделан только для этого устройства."
 
 #: web/src/shared/format.ts
 msgid "never"

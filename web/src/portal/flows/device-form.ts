@@ -6,8 +6,10 @@ import type { Kind } from '../../shared/types';
 import { netsLabel, pickLabel, pickOf, type KindPick } from '../../shared/format';
 import { fmt } from '../../shared/i18n';
 import { h } from '../dom';
-import { SMOOTH, play } from '../motion';
 import { glass } from '../ui/glass';
+import type { Route } from '../setup';
+import { swRow } from '../ui/swrow';
+import { foldRow } from '../ui/fold';
 
 export const UA = navigator.userAgent;
 export const IPAD = /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
@@ -23,33 +25,6 @@ export function guessKind(): Kind {
 export function kindOf(p: KindPick, was?: Kind): Kind {
   if (was && pickOf(was) === p) return was;
   return p !== 'mobile' ? p : guessKind() === 'tablet' ? 'tablet' : 'phone';
-}
-
-/**
- * A line in a block opens or folds away: height, opacity and blur on SMOOTH, as the set-up steps fold, from
- * where it is on screen (flicking the switch never snaps). The block's 1 px gap goes with it.
- */
-function foldLine(el: HTMLElement, open: boolean) {
-  const cs = getComputedStyle(el);
-  const from = el.hidden
-    ? { h: 0, o: 0, b: 4, m: -1 }
-    : {
-        h: el.getBoundingClientRect().height,
-        o: +cs.opacity,
-        b: +(cs.filter.match(/blur\(([\d.]+)px\)/)?.[1] ?? 0),
-        m: parseFloat(cs.marginTop) || 0,
-      };
-  el.getAnimations().forEach((a) => a.cancel());
-  el.hidden = false;
-  el.style.overflow = 'hidden';
-  const to = open ? { h: el.scrollHeight, o: 1, b: 0, m: 0 } : { h: 0, o: 0, b: 4, m: -1 };
-  const frame = (v: typeof from) => ({ height: `${v.h}px`, opacity: v.o, filter: v.b ? `blur(${v.b}px)` : 'none', marginTop: `${v.m}px` });
-  const a = play(el, [frame(from), frame(to)], { duration: SMOOTH.duration, easing: SMOOTH.easing, fill: 'forwards' });
-  a.onfinish = () => {
-    el.hidden = !open;
-    el.style.overflow = '';
-    a.cancel();
-  };
 }
 
 export interface KindTiles {
@@ -91,39 +66,58 @@ export function kindTiles(picks: KindPick[], onPick: (k: KindPick) => void): Kin
 }
 
 /**
- * LAN Bypass, the whole row the switch, built as it is (`on`) before it is on
- * the page: nothing slides. With home access the home networks still go into
- * the tunnel: a local network on the same addresses is out of reach, and the
- * row says so while it is on.
+ * The route as two switch rows, for somebody who has the home as well as the internet (`home`: their home
+ * networks): «Internet through VPN» (on unless the device was set up to send the home alone), and under it
+ * «Local network access» (the device's own local network kept outside the tunnel). With the first off the
+ * internet and the local network are both outside already, so the second has nothing to say: it folds away and
+ * comes back as it was. For anybody else there is «Local network access» alone. `lanSub` is its line in another
+ * voice.
  */
-export function lanSwitch(on: boolean, home: string[], onChange: (on: boolean) => void): HTMLElement {
-  const except = home.length
-    ? h('span', { class: 'sw-sub sw-note', hidden: !on }, fmt(_('Except %s: those addresses lead to the home network.'), netsLabel(home)))
-    : null;
-  const row = h(
-    'button',
-    {
-      type: 'button',
-      class: on ? 'swrow on' : 'swrow',
-      role: 'switch',
-      'aria-checked': String(on),
-      onclick: () => {
-        on = !on;
-        row.classList.toggle('on', on);
-        row.setAttribute('aria-checked', String(on));
-        if (except) foldLine(except, on);
-        onChange(on);
-      },
+export function routeRows(route: Route, home: string[], onChange: (r: Route) => void, lanSub?: string): HTMLElement {
+  let bypass = route !== 'all';
+  let exit = route !== 'home';
+  const tell = () => onChange(!exit ? 'home' : bypass ? 'local' : 'all');
+  const lan = lanSwitch(
+    bypass,
+    home,
+    (on) => {
+      bypass = on;
+      tell();
     },
-    glass('lan', 'blue'),
-    h(
-      'span',
-      { class: 'sw-t' },
-      h('b', {}, _('LAN Bypass')),
-      h('span', { class: 'sw-sub' }, _('Your local network stays reachable while connected.')),
-      except,
-    ),
-    h('span', { class: 'sw', 'aria-hidden': 'true' }),
+    lanSub,
   );
-  return row;
+  if (!home.length) return lan;
+  // The row folds inside a box of its own: a row has padding, and a thing with padding cannot be folded to
+  // nothing by its height (it stops at its padding and snaps the rest), so the box is what opens and shuts,
+  // and the row in it keeps its shape and goes under the box's edge (as Add a device's router block does).
+  // The row unfolds a line of its own, so the box folds by its row's share, not to a height (ui/fold.ts foldRow).
+  const box = h('div', { class: 'route-fold', hidden: !exit }, h('div', { class: 'fold-in' }, lan));
+  const node = swRow({
+    glass: glass('globe', 'blue'),
+    title: _('Internet through VPN'),
+    sub: _('Off: the internet goes directly.'),
+    on: exit,
+    onChange: (on) => {
+      exit = on;
+      foldRow(box, on, 10);
+      tell();
+    },
+  }).el;
+  return h('div', { class: 'step-box route-rows' }, node, box);
+}
+
+/**
+ * «Local network access» (the option the settings and the API call `lan_bypass`), the whole row the switch,
+ * built as it is (`on`) before it is on the page: nothing slides. With home access the home networks still go
+ * into the tunnel: a local network on the same addresses is out of reach, and the row says so while it is on.
+ */
+function lanSwitch(on: boolean, home: string[], onChange: (on: boolean) => void, sub?: string): HTMLElement {
+  return swRow({
+    glass: glass('lan', 'blue'),
+    title: _('Local network access'),
+    sub: sub ?? _('Your local network stays reachable while connected.'),
+    on,
+    note: home.length ? fmt(_('Except %s: those addresses lead to this server’s network.'), netsLabel(home)) : null,
+    onChange,
+  }).el;
 }

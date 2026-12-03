@@ -56,7 +56,9 @@ function messages() {
 	L_("Traffic");
 	L_("Watchdog");
 	L_("Without kmod-nft-offload every packet on this path passes the firewall twice. Install it and restart Dawnline.");
+	L_("a device that is not on the list tried to connect with this server's settings");
 	L_("a new build needs a manual switch in Components");
+	L_("a removed device still tries to connect · %s");
 	L_("answers again");
 	L_("are loaded again");
 	L_("are missing");
@@ -120,6 +122,7 @@ function messages() {
 	L_("started");
 	L_("stopped unexpectedly - started again");
 	L_("stopped unexpectedly");
+	L_("the router no longer keeps its private key: it connected with it");
 	L_("update failed");
 	L_("update to %s failed its check - rolled back to %s");
 	L_("updated automatically · %s → %s");
@@ -144,7 +147,6 @@ function messages() {
 	_("%d MB free on the overlay.");
 	_("%s MB free: settings may stop saving. Remove old backups (Settings → Backups) or shorten the history.");
 	_("%s already exists.");
-	_("%s and %s are not in one circle");
 	_("%s and %s overlap: each packet type needs values of its own.");
 	_("%s can't be reached: %s");
 	_("%s can't be reached: it is turned off");
@@ -169,13 +171,13 @@ function messages() {
 	_("%s doesn't reach %s");
 	_("%s expires within 14 days.");
 	_("%s goes through Cloudflare; in Russia such connections often stall after ~16 KB.");
-	_("%s has Home and Internet");
-	_("%s has Home only");
-	_("%s has Home only: only DNS and the portal on the router.");
-	_("%s has Home only: their device's own internet reaches it, not the tunnel.");
-	_("%s has Internet only");
-	_("%s has Internet only.");
-	_("%s has Internet only: only DNS and the portal on the router.");
+	_("%s has \"Home network + Internet\" access");
+	_("%s has \"Home network\" access");
+	_("%s has \"Home network\" access: only DNS and the portal on the router.");
+	_("%s has \"Home network\" access: their device's own internet reaches it, not the tunnel.");
+	_("%s has \"Internet\" access");
+	_("%s has \"Internet\" access.");
+	_("%s has \"Internet\" access: only DNS and the portal on the router.");
 	_("%s has a tag that is not closed with >.");
 	_("%s has an invalid interface name \"%s\".");
 	_("%s has never connected");
@@ -183,6 +185,7 @@ function messages() {
 	_("%s has no room for every device on %s.");
 	_("%s has no server");
 	_("%s has only some home services");
+	_("%s has single home addresses, not the home network: only DNS and the portal on the router.");
 	_("%s is %s, one of %s's home services");
 	_("%s is 0 or 1.");
 	_("%s is active");
@@ -192,6 +195,7 @@ function messages() {
 	_("%s is down: %s.");
 	_("%s is in %s, which %s doesn't reach");
 	_("%s is in home network %s");
+	_("%s is in none of %s's home networks: where it goes from here is up to the router's own routes and firewall.");
 	_("%s is in the list twice.");
 	_("%s is kept down.");
 	_("%s is kept down: its disguise has values AmneziaWG cannot take. %s");
@@ -206,7 +210,7 @@ function messages() {
 	_("%s is not one of Dawnline's tunnels.");
 	_("%s is on another server");
 	_("%s is on the internet");
-	_("%s is one of the most common home subnets. On a network with the same addresses, people with home access reach your home instead of their own: their printer or TV there is out of reach while connected, with LAN Bypass too. A rarer subnet for your home network avoids it, for example 10.37.12.0/24.");
+	_("%s is one of the most common home subnets. On a network with the same addresses, people with home access reach your home instead of their own: their printer or TV there is out of reach while connected, with Local network access on too. A rarer subnet for your home network avoids it, for example 10.37.12.0/24.");
 	_("%s is part of %s; choose %s instead.");
 	_("%s is the WAN.");
 	_("%s is this router on a network %s doesn't reach");
@@ -290,7 +294,6 @@ function messages() {
 	_("Backup not found.");
 	_("Balanced needs AmneziaWG 2.0 or newer on the router: install a current build in Dawnline → Components.");
 	_("Both are %s's devices");
-	_("Both are in %s");
 	_("Cannot detect the firmware target");
 	_("Cannot reach github.com/%s");
 	_("Check every 6h, 12h, 1d or 7d.");
@@ -301,7 +304,6 @@ function messages() {
 	_("Choose a free port between 1 and 65535 (not 22, 53, 80 or 443).");
 	_("Choose a system log level: errors, warnings, normal or verbose.");
 	_("Choose the interface that leads to the internet.");
-	_("Circle %s: server %s does not exist.");
 	_("Clock is set");
 	_("Clock isn’t set");
 	_("Could not find a free id, try again.");
@@ -316,6 +318,7 @@ function messages() {
 	_("Daily traffic history must be 7-1830 days.");
 	_("Data limit must be a positive number of GB.");
 	_("Dawnline is up to date (%s)");
+	_("Dawnline lets it through");
 	_("Dawnline update is available: %s → %s");
 	_("Default device limit must be 1-32.");
 	_("Device %s of %s: MTU %d is not between 1280 and 1500.");
@@ -333,7 +336,6 @@ function messages() {
 	_("Device limit must be between 1 and 32.");
 	_("Device limit reached (%d).");
 	_("Device not found.");
-	_("Devices in one circle reach each other.");
 	_("Devices loaded");
 	_("Devices of different servers never reach each other.");
 	_("Devices reach each other on this server");
@@ -364,11 +366,12 @@ function messages() {
 	_("GitHub: %s");
 	_("HTTPS isn't available on this router: install %s.");
 	_("Home access includes the router.");
+	_("Home access must be all or places.");
 	_("Home access reaches every home network.");
-	_("Home and Internet");
 	_("Home devices reach only people with home access.");
+	_("Home network");
+	_("Home network + Internet");
 	_("Home network addresses");
-	_("Home only");
 	_("Home");
 	_("I1-I5 together must be at most 2000 characters, not %d.");
 	_("Install updates immediately or scheduled.");
@@ -382,7 +385,8 @@ function messages() {
 	_("Internet like a home device isn’t working");
 	_("Internet like a home device not bypassed");
 	_("Internet like a home device");
-	_("Internet only");
+	_("Internet");
+	_("Internet through VPN is off on this device: its own internet reaches it, not the tunnel.");
 	_("Internet traffic leaves through WAN directly.");
 	_("Invalid JSON.");
 	_("Invalid backup name.");
@@ -451,6 +455,7 @@ function messages() {
 	_("Nothing to install");
 	_("Nothing to save.");
 	_("Older than must be a number of days.");
+	_("On %s each person's devices reach only each other");
 	_("On one of the networks %s reaches.");
 	_("One of the networks %s reaches.");
 	_("Only devices of people with home access can be reached.");
@@ -466,12 +471,12 @@ function messages() {
 	_("Paused must be true or false.");
 	_("People and devices are inconsistent");
 	_("People and devices consistent");
-	_("Person %s: circle %s does not exist.");
 	_("Person %s: has the same personal link as %s.");
 	_("Person %s: home service %s does not exist.");
 	_("Person %s: server %s does not exist.");
 	_("Personal portal isn’t working");
 	_("Personal portal");
+	_("Pick at least one home network or home service, or give the whole home.");
 	_("Plain HTTP links");
 	_("Plain resolver on port %d.");
 	_("Plain resolver running next to the LAN (%s).");
@@ -497,6 +502,7 @@ function messages() {
 	_("Redirect must be a full http:// or https:// address.");
 	_("Refreshing package lists");
 	_("RejectAfterTime must be at most 180 seconds.");
+	_("RekeyAfterTime must be at most 165 seconds.");
 	_("Release %s has no %s: it stays as it is");
 	_("Release %s has no translation into %s: install a release that has one");
 	_("Release %s publishes no checksum for %s: not installing an unverified package");
@@ -561,6 +567,7 @@ function messages() {
 	_("The resolver is not running; Home-only devices cannot resolve names.");
 	_("The router clock looks wrong; end dates will misbehave. Check NTP.");
 	_("The router is running out of flash");
+	_("The router no longer keeps this device's key: reconnect it to set it up again.");
 	_("The router reaches it only while its VPN is on.");
 	_("The translation could not be removed");
 	_("The tunnel could not be read, so its devices could not be checked.");
@@ -610,6 +617,10 @@ function messages() {
 	_("Use a private range: 10.x.x.x, 172.16–31.x.x or 192.168.x.x.");
 	_("Using a self-signed certificate: browsers will show a warning. ACME can get a free Let’s Encrypt one.");
 	_("Using a self-signed certificate: browsers will show a warning.");
+	_("VPN for %s. Turns on by itself everywhere.");
+	_("VPN for %s. Turns on by itself on Wi-Fi.");
+	_("VPN for %s. Turns on by itself on a wired network.");
+	_("VPN for %s. Turns on by itself on mobile data.");
 	_("Warning: %s sent a file that does not match GitHub's sha256, discarded");
 	_("Warning: could not keep %s: %s");
 	_("Warning: the installed build is no longer published, nothing to keep for rollback");
@@ -627,7 +638,6 @@ function messages() {
 	_("home");
 	_("interface %s");
 	_("netifd doesn't know the amneziawg protocol (AmneziaWG missing, or the network wasn't restarted after installing it).");
-	_("no circle");
 	_("port forward “%s”");
 	_("server “%s”");
 	_("sha256 matches the release (%s…)");

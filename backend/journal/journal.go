@@ -334,7 +334,7 @@ func Level(e Event) string {
 	return "info"
 }
 
-// Line is an event as a syslog line: "Myata · Phone device changed · kind=phone, lan_bypass=on (portal)".
+// Line is an event as a syslog line: "Myata · Phone device changed · kind=phone, mtu=1400 (portal)".
 func Line(e Event) string {
 	str := func(keys ...string) string {
 		for _, k := range keys {

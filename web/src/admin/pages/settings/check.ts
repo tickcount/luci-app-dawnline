@@ -1,5 +1,6 @@
 // Settings › Check a path, the last section of a server's scroll: who reaches
-// what on this server, by kind of access, from its rules (servers/reach.ts);
+// what on this server, by kind of access, as the router says it (the interfaces
+// answer's `reach`: the pages keep no rule of their own);
 // then, for a login that may (access_check is write-only), a path checked on
 // the router: from a device of this server (or an address) to an address and
 // port at home, each rule on the way in order, green as far as it lets the
@@ -13,27 +14,24 @@ import { h } from '../../../portal/dom';
 import { once } from '../../../portal/ui/feedback';
 import { accessLabel } from '../../../shared/format';
 import { fmt, plural } from '../../../shared/i18n';
-import { api, type AccessCheck } from '../../api';
+import { api, type AccessCheck, type ReachRow } from '../../api';
 import { combo } from '../../ui/combo';
 import { ic } from '../../ui/icons';
 import { refill } from '../../ui/reshape';
 import { errorText } from '../../ui/toast';
 import { card, section } from '../../ui/section';
-import { whoReaches, type Reach } from '../../servers/reach';
 import type { ServerCtx } from './ctx';
 
 /** One kind of access in words: its internet, what of home, the router, each other. */
-function reachWords(r: Reach): string {
+function reachWords(r: ReachRow): string {
   const internet = { direct: _('internet directly'), home: _('internet like a home device'), own: _('internet on their own connection') }[
     r.internet
   ];
   const home = r.home
-    ? r.home
-        .map((k) => ({ all: _('all home networks'), some: _('the home networks their pages pick'), services: _('home services only') })[k])
-        .join(' / ')
+    ? { all: _('all home networks'), some: _('the home networks picked for them'), services: _('home services only') }[r.home]
     : _('no home');
-  const router = r.router === 'dns' ? _('the router’s DNS') : _('the router');
-  const each = { no: _('not each other'), yes: _('each other'), circle: _('each other in circles') }[r.each];
+  const router = { dns: _('the router’s DNS'), some: _('the router on those networks'), all: _('the router') }[r.router];
+  const each = { no: _('not each other'), yes: _('each other'), own: _('their own devices') }[r.each];
   return [internet, home, router, each].join(' · ');
 }
 
@@ -65,20 +63,24 @@ function result(r: AccessCheck): HTMLElement {
   );
 }
 
-function checkBody(c: ServerCtx): (Node | null)[] {
-  const reach = whoReaches(c.st.people, c.srv);
-  const who = h(
-    'div',
-    { class: 'reach' },
-    ...reach.map((r) =>
-      h(
-        'div',
-        { class: 'reach-r' },
-        h('b', {}, accessLabel(r.access), h('i', { class: 'num' }, ` · ${plural(r.people, '%s person', '%s people')}`)),
-        h('span', {}, reachWords(r)),
-      ),
+/**
+ * Who reaches what, a row for each kind of permission, as the router says it. The answer comes a moment after the
+ * page (it is asked with the Health checks), so the rows are filled into their box when it does: reachKey says
+ * what they were made from, and the path tool beside them is not touched.
+ */
+export const reachKey = (c: ServerCtx): string => JSON.stringify(c.ifs?.reach ?? null);
+export const reachRows = (c: ServerCtx): HTMLElement[] =>
+  (c.ifs?.reach ?? []).map((r) =>
+    h(
+      'div',
+      { class: 'reach-r' },
+      h('b', {}, accessLabel(r.access), h('i', { class: 'num' }, ` · ${plural(r.people, '%s person', '%s people')}`)),
+      h('span', {}, reachWords(r)),
     ),
   );
+
+function checkBody(c: ServerCtx): (Node | null)[] {
+  const who = h('div', { class: 'reach' }, ...reachRows(c));
   const note = h('p', { class: 'desc' }, _('Paused, ended and over-the-limit people reach nothing.'));
   if (!c.write) return [who, note];
   // from: a device of this server (found by its name or its person's), or an address typed; to: a home service,

@@ -114,6 +114,11 @@ func Run(ctx context.Context, o Options) {
 		}}
 		started(o, logs)
 		defer ended(o, logs)
+		w.Said = func(msg, detail, who string) { logs.Write("awg", "warn", msg, detail, who, servicelog.Extra{}) }
+		// a device that connected with the key the router made for it holds it now: the router lets go of it
+		w.Forget = func(seen map[string]string) {
+			forgetKeys(store.Store{Config: o.Config, RunDir: o.RunDir}, logs, seen, time.Now())
+		}
 		syncer := &apply.Router{RunDir: o.RunDir, HostsFile: "/tmp/hosts/dawnline", DHCP: "/etc/config/dhcp", Log: logs,
 			Network: "/etc/config/network", Firewall: "/etc/config/firewall",
 			Remember: func(address string) {
@@ -302,7 +307,7 @@ func Run(ctx context.Context, o Options) {
 			}
 		}()
 		deps := methods.Deps{World: func() *view.World { return roster.Complete(w.World(), nets.of, o.DataDir) }, Events: func() []map[string]any { return w.Recent(0) }, Catalogs: i18n.Dir,
-			Home: func(srv *model.Server, p *model.Person) []string { return nets.of(srv, p) }, HostIP: names.HostIP, RunDir: o.RunDir, DataDir: o.DataDir, Config: o.Config, Addresses: nets.addresses,
+			Home: func(srv *model.Server, p *model.Person) []string { return nets.of(srv, p) }, RunDir: o.RunDir, DataDir: o.DataDir, Config: o.Config, Addresses: nets.addresses,
 			Snapshot:   func() *netview.Snapshot { return netview.Take(netview.System(nets.logical)) },
 			Handler:    nets.handler,
 			Resolve:    names.Addresses,
@@ -371,7 +376,7 @@ func Run(ctx context.Context, o Options) {
 					if world := w.World(); world != nil {
 						st := store.Store{Config: o.Config, RunDir: o.RunDir}
 						migrate.Router{Store: st, NewCode: methods.NewCode, Uhttpd: "/etc/config/uhttpd", CGI: "/www/cgi-bin/dawnline-portal", Log: logs,
-							ReloadUhttpd: func() { exec.Command("/etc/init.d/uhttpd", "reload").Run() }}.Run()
+							DataDir: o.DataDir, RunDir: o.RunDir, ReloadUhttpd: func() { exec.Command("/etc/init.d/uhttpd", "reload").Run() }}.Run()
 						_, tool := os.Stat("/usr/bin/awg")
 						_, proto := os.Stat("/lib/netifd/proto/amneziawg.sh")
 						full := syncer.Apply(func() (*model.Model, string, error) {
@@ -469,7 +474,7 @@ func Run(ctx context.Context, o Options) {
 		func() { b.Run(ctx) },
 	}
 	if o.Watch {
-		run = append(run, func() { w.Run(ctx) })
+		run = append(run, func() { w.Run(ctx) }, func() { knocks(ctx, w) })
 		// The people as Go makes them, held against each status ucode answers (package roster).
 		nets.bus = bus
 		ro := &roster.Roster{World: w.World, Home: nets.of, DataDir: o.DataDir, RunDir: o.RunDir, Hub: h, Log: o.Log, Keyed: bridge.Split, Recent: w.Recent, Own: nets.own, Iface: nets.ifaceState, Homes: nets.serverHomes, Handler: nets.handler, WAN: nets.routerWAN}

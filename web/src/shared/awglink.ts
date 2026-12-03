@@ -17,11 +17,18 @@
 // same names): the keys in lower case; jc, jmin, jmax, s1–s4 as whole numbers,
 // h1–h4 and i1–i5 as text (ranges and tags pass); no AmneziaWG 3.1 keys (its
 // cores have none). The name is the fragment: a .conf imported there is named
-// by the clock instead (and "Import from file" reads a file line by line, a
-// link a line: a .txt with the link imports, a .conf does not). It hands the
-// endpoint to its core as it is, and its Android core takes no name: `ip`,
-// where given, goes in place of the server's name. Its Windows core
-// (amneziawg-windows) resolves the name itself, so there it stays.
+// by the clock instead (and "Import from file" read a file line by line, a
+// link a line: a .txt with the link imported, a .conf did not).
+//
+// The server goes in by its name, as the .conf has it. Up to 5.26 the Android
+// app handed the endpoint to its core as it was, and that core takes no name:
+// the link then carried an IP the router looked up, which went stale the day
+// the home address changed. Android 5.27.84 looks the name up itself (its
+// notes of that release: "fixed domain name resolution for AWG connections",
+// and "fixed import of multi-line WireGuard, AWG and JSON configurations"; not
+// read from the APK). An older app has to be updated: the sheet says so where
+// the address is a name (setup.ts v2rNeedsNew). Its Windows core
+// (amneziawg-windows) always resolved the name itself.
 
 /** AmneziaWG 3.1's own lines (Maximum): V2RayTun's cores (amneziawg-go 0.2.16/0.2.18) have none. */
 const V31 =
@@ -35,7 +42,7 @@ const FIRST = ['publickey', 'address', 'dns', 'mtu', 'presharedkey', 'allowedips
 /** Lines that are lists: "1.1.1.1, 1.0.0.1" goes in as "1.1.1.1,1.0.0.1". */
 const LISTS = new Set(['address', 'dns', 'allowedips']);
 
-export function awgLink(conf: string, name: string, ip?: string | null): string {
+export function awgLink(conf: string, name: string): string {
   const lines = new Map<string, string>();
   for (const line of conf.split(/\r?\n/)) {
     const m = /^\s*([A-Za-z0-9]+)\s*=\s*(.*?)\s*$/.exec(line);
@@ -45,14 +52,21 @@ export function awgLink(conf: string, name: string, ip?: string | null): string 
   // The last colon splits the port off, so a bracketed IPv6 host keeps its own.
   const ep = lines.get('endpoint') ?? '';
   const at = ep.lastIndexOf(':');
-  const host = ip ? (ip.includes(':') ? `[${ip}]` : ip) : at > 0 ? ep.slice(0, at) : ep;
+  const host = at > 0 ? ep.slice(0, at) : ep;
   const port = at > 0 ? ep.slice(at + 1) : '';
   lines.delete('privatekey');
   lines.delete('endpoint');
   const keys = [...FIRST.filter((k) => lines.has(k)), ...[...lines.keys()].filter((k) => !FIRST.includes(k))];
   const query = keys
     .map((k) => {
-      const v = lines.get(k)!;
+      let v = lines.get(k)!;
+      // DNS as addresses alone: the configuration may name a search domain after them (handout.SearchDomain),
+      // which the AmneziaWG apps take and a link's `dns` has no place for
+      if (k === 'dns')
+        v = v
+          .split(/,\s*/)
+          .filter((x) => /^[0-9.]+$|:/.test(x))
+          .join(', ');
       return `${k}=${encodeURIComponent(LISTS.has(k) ? v.replace(/,\s+/g, ',') : v)}`;
     })
     .join('&');

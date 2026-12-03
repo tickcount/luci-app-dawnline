@@ -58,7 +58,6 @@ function portalMessages() {
 	_("AmneziaWG is not installed (%s): install it in Dawnline → Components.");
 	_("AmneziaWG is not installed: install it in Dawnline → Components.");
 	_("At most %d people at once.");
-	_("Circle %s: server %s does not exist.");
 	_("Cross-site request refused.");
 	_("Data limit must be a positive number of GB.");
 	_("Device %s of %s: MTU %d is not between 1280 and 1500.");
@@ -102,7 +101,6 @@ function portalMessages() {
 	_("Only the admin can turn devices off.");
 	_("Open this link over HTTPS to get the connection settings.");
 	_("Paused must be true or false.");
-	_("Person %s: circle %s does not exist.");
 	_("Person %s: has the same personal link as %s.");
 	_("Person %s: home service %s does not exist.");
 	_("Person %s: server %s does not exist.");

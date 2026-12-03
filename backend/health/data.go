@@ -26,9 +26,6 @@ func ModelErrors(m *model.Model, t *i18n.Catalog) []string {
 		if p.Server != "" && m.Servers[p.Server] == nil {
 			errs = append(errs, fmt.Sprintf(t.T("Person %s: server %s does not exist."), p.Name, p.Server))
 		}
-		if p.Circle != "" && m.Circles[p.Circle] == nil {
-			errs = append(errs, fmt.Sprintf(t.T("Person %s: circle %s does not exist."), p.Name, p.Circle))
-		}
 		for _, sid := range p.Services {
 			if m.Services[sid] == nil {
 				errs = append(errs, fmt.Sprintf(t.T("Person %s: home service %s does not exist."), p.Name, sid))
@@ -98,11 +95,6 @@ func ModelErrors(m *model.Model, t *i18n.Catalog) []string {
 			say("Device %s of %s: address %s is also used by device %s of %s.", d.Address, o.device, o.person)
 		}
 		addrs[key] = holder{d.Name, p.Name}
-	}
-	for _, id := range m.CircleIDs() {
-		if c := m.Circles[id]; m.Servers[c.Server] == nil {
-			errs = append(errs, fmt.Sprintf(t.T("Circle %s: server %s does not exist."), c.Name, c.Server))
-		}
 	}
 	return errs
 }

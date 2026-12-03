@@ -18,7 +18,7 @@ import type { Device, Person, Server } from '../../shared/types';
 import { bytes, daysLeft, endsSoon } from '../../shared/format';
 import { fmt, plural } from '../../shared/i18n';
 import { asksNow, asksOf, routerAsks, wishOf } from '../servers/behind';
-import { bonusLabel, monthOn, personLine, share, shortDay, type Act, type Today } from './lines';
+import { bonusLabel, monthOn, personLine, share, shortDay, showAct, type Act, type Today } from './lines';
 
 type CardState =
   | 'no_server'
@@ -131,7 +131,7 @@ function deviceProblem(d: Device): Problem {
   // Trying with a current configuration: the network is in the way, not the set-up (people/diagnosis.ts says the same).
   const act: Act | null =
     state === 'dropped' || (state === 'trying' && d.config_stale)
-      ? { id: 'show', device: d.id, label: fmt(_('Set-up · %s'), d.name), icon: 'qr' }
+      ? showAct(d)
       : state === 'trying'
         ? { id: 'tell', device: d.id, label: fmt(_('Advice · %s'), d.name), icon: 'copy' }
         : null;

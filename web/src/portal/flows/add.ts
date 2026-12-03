@@ -14,8 +14,8 @@ import { fmt, num, plural } from '../../shared/i18n';
 import { ApiError, call } from '../api';
 import { h, ic } from '../dom';
 import { EASE_IN, play } from '../motion';
-import { addLink } from '../setup';
-import { pageUrl, repaint, setState, state, type State } from '../state';
+import { addLink, targetFor, type Route } from '../setup';
+import { pageUrl, platform, repaint, setState, state, type State } from '../state';
 import { smoothCaret } from '../ui/caret';
 import { linkRow, qrBox } from '../ui/codes';
 import { once, toast } from '../ui/feedback';
@@ -24,7 +24,7 @@ import { fold } from '../ui/fold';
 import { morphText } from '../ui/morph';
 import { glide, go, head, openSheet, sub, type View } from '../ui/sheet';
 import { secureFirst, showSecure } from './secure';
-import { IPAD, UA, guessKind, kindOf, kindTiles, lanSwitch } from './device-form';
+import { IPAD, UA, guessKind, kindOf, kindTiles, routeRows } from './device-form';
 import { netsMatter, routerNets, sentParts } from './behind';
 import { continueSetup } from './setup-view';
 
@@ -77,7 +77,7 @@ function guessName(kind: Kind): string {
  */
 interface Draft {
   pick?: KindPick;
-  bypass: boolean;
+  route: Route;
   name?: string;
   /** The networks behind it, when it is a router. */
   nets?: string[];
@@ -92,7 +92,7 @@ export function startAdd() {
       true,
     );
   if (secureFirst()) return;
-  const draft: Draft = { bypass: true };
+  const draft: Draft = { route: 'local' };
   openSheet(() => vAdd(draft));
 }
 
@@ -122,7 +122,7 @@ function vAdd(draft: Draft): View {
   const behindFold = h('div', { class: 'pb-fold', hidden: true }, routerNets(nets));
   let shown = false;
   const kinds = kindTiles(picks, (k) => choose(k));
-  const lan = lanSwitch(draft.bypass, st.server.home ?? [], (on) => (draft.bypass = on));
+  const lan = routeRows(draft.route, st.server.home ?? [], (r) => (draft.route = r));
   const input = h('input', {
     type: 'text',
     // Not `required`: the browser's own check would stop an empty submit before the field can shake.
@@ -195,7 +195,9 @@ function vAdd(draft: Draft): View {
         const r = await call<{ id: string; config?: ClientConfig; waiting?: boolean; state: State }>('devices', {
           name,
           kind: kindOf(pick),
-          lan_bypass: draft.bypass,
+          route: draft.route,
+          // the system its list is written for: this page's, when it is the device being added
+          target: targetFor(kindOf(pick), platform()),
           ...(pick === 'router' && netsMatter(st) && nets.length ? { networks: nets } : {}),
         });
         setState(r.state);

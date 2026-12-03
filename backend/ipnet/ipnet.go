@@ -6,7 +6,6 @@ package ipnet
 
 import (
 	"fmt"
-	"net/netip"
 	"regexp"
 	"sort"
 	"strconv"
@@ -137,21 +136,4 @@ func Collapse(list []string) []string {
 		out = append(out, n.String())
 	}
 	return out
-}
-
-var hexColons = regexp.MustCompile(`^[0-9A-Fa-f:.]+$`)
-
-// Private6 tells whether an IPv6 address is one the tunnel's "everything but the local network" list
-// leaves out: in fc00::/7, fe80::/10 or ff00::/8. False for anything that is no IPv6 address.
-func Private6(s string) bool {
-	if len(s) < 2 || len(s) > 45 || !hexColons.MatchString(s) {
-		return false
-	}
-	a, err := netip.ParseAddr(s)
-	if err != nil || !a.Is6() {
-		return false
-	}
-	b := a.As16()
-	g := uint16(b[0])<<8 | uint16(b[1])
-	return g&0xfe00 == 0xfc00 || g&0xffc0 == 0xfe80 || g&0xff00 == 0xff00
 }

@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 
+	"github.com/tickcount/luci-app-dawnline/backend/issued"
 	"github.com/tickcount/luci-app-dawnline/backend/model"
 	"github.com/tickcount/luci-app-dawnline/backend/servicelog"
 	"github.com/tickcount/luci-app-dawnline/backend/store"
@@ -22,7 +23,9 @@ type Router struct {
 	Uhttpd, CGI string
 	// ReloadUhttpd has the web server read its configuration again.
 	ReloadUhttpd func()
-	Log          *servicelog.Log
+	// DataDir holds what each device was given (issued.json); RunDir the locks. "": that step is left out.
+	DataDir, RunDir string
+	Log             *servicelog.Log
 }
 
 var wordCode = regexp.MustCompile(`^[a-z]{6}-[a-z]{6}-[a-z]{6}$`)
@@ -193,6 +196,46 @@ func (r Router) autoMTU() {
 	}
 }
 
+// bypassIssued: LAN Bypass was a device's setting (`lan_bypass`). It is a choice of the set-up now, kept
+// with what the device was given: each device that had it gets it in its record there (first: a step cut
+// short leaves the setting for the next run), then the setting goes. How the list was written for its app
+// is not known for these, so their next configuration is made for no system in particular.
+func (r Router) bypassIssued() {
+	if r.DataDir == "" || r.RunDir == "" {
+		return
+	}
+	c := r.settings()
+	if c == nil {
+		return
+	}
+	had := map[string]bool{}
+	for _, s := range c.OfType("device") {
+		if _, kept := s.Values["lan_bypass"]; kept {
+			v, _ := s.Get("lan_bypass")
+			had[s.Name] = v == "1" || v == "on" || v == "true" || v == "yes"
+		}
+	}
+	if len(had) == 0 {
+		return
+	}
+	issued.Change(r.RunDir, r.DataDir, nil, func(all map[string]issued.Entry) {
+		for id, on := range had {
+			if e := all[id]; on && !e.Bypass {
+				e.Bypass = true
+				all[id] = e
+			}
+		}
+	})
+	r.Store.Transact(func(w *uci.Config, _ *model.Model) error {
+		for _, s := range w.OfType("device") {
+			if _, kept := s.Values["lan_bypass"]; kept {
+				w.Delete(s.Name, "lan_bypass")
+			}
+		}
+		return nil
+	})
+}
+
 // Run is all of them, in order.
 func (r Router) Run() {
 	r.wordCodes()
@@ -202,6 +245,7 @@ func (r Router) Run() {
 	r.dropSetting("portal_title")
 	// nobody is limited by the time of day any more: the hours older versions kept for a person are gone
 	r.dropPersonOption("hours")
+	r.bypassIssued()
 }
 
 // UhttpdOnly is the uhttpd step alone (an uninstall runs it too).

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -15,10 +16,13 @@ import (
 	"time"
 
 	"github.com/tickcount/luci-app-dawnline/backend/files"
+	"github.com/tickcount/luci-app-dawnline/backend/handout"
 	"github.com/tickcount/luci-app-dawnline/backend/health"
 	"github.com/tickcount/luci-app-dawnline/backend/i18n"
+	"github.com/tickcount/luci-app-dawnline/backend/issued"
 	"github.com/tickcount/luci-app-dawnline/backend/journal"
 	"github.com/tickcount/luci-app-dawnline/backend/model"
+	"github.com/tickcount/luci-app-dawnline/backend/retired"
 	"github.com/tickcount/luci-app-dawnline/backend/uci"
 	"github.com/tickcount/luci-app-dawnline/backend/zone"
 )
@@ -59,7 +63,9 @@ func backupCreate(d Deps, reason string, keep ...string) (string, error) {
 		name += "-" + kind
 	}
 	name += ".tar.gz"
-	want := [][2]string{{"etc/config/dawnline", d.Config}}
+	// With the settings, in every kind: how each device's configuration was made and the keys devices no
+	// longer use. They are facts about the devices of these settings, and small.
+	want := [][2]string{{"etc/config/dawnline", d.Config}, {handedOut[0], issued.File(d.DataDir)}, {handedOut[1], retired.File(d.DataDir)}}
 	if !configOnly[kind] {
 		want = append(want, [2]string{"etc/dawnline/usage.json", d.DataDir + "/usage.json"}, [2]string{"etc/dawnline/events.json", d.DataDir + "/events.json"})
 	}
@@ -120,8 +126,12 @@ func backupCreate(d Deps, reason string, keep ...string) (string, error) {
 	return name, nil
 }
 
+// handedOut is where a backup keeps what goes with the settings' devices: what each was given and how
+// (package issued), and the keys they no longer use (package retired).
+var handedOut = [2]string{"etc/dawnline/issued.json", "etc/dawnline/retired.json"}
+
 // what a backup may hold, by its path in the archive
-var backupFiles = []string{"etc/config/dawnline", "etc/dawnline/usage.json", "etc/dawnline/events.json"}
+var backupFiles = []string{"etc/config/dawnline", "etc/dawnline/usage.json", "etc/dawnline/events.json", handedOut[0], handedOut[1]}
 
 // The unpacked size a backup may have (an upload itself is limited to 4 MB).
 const maxUnpacked = 16 * 1024 * 1024
@@ -227,6 +237,17 @@ func restore(d Deps, lang string, raw []byte, name string) (map[string]any, erro
 	}()
 	if err != nil {
 		return nil, err
+	}
+	// What the devices were given comes back with them, each file under its own lock (never the settings'
+	// with it). A backup from before these were kept has none: what is on the router stays, and the settings'
+	// own word on LAN Bypass, where an old backup has it, is moved over by the apply below.
+	for i, lock := range []string{"issued", "retired"} {
+		if data, has := parts[handedOut[i]]; has {
+			func() {
+				defer files.Lock(d.RunDir, lock)()
+				files.Write(d.DataDir+"/"+filepath.Base(handedOut[i]), data, 0o600)
+			}()
+		}
 	}
 	// the live counters and log must follow the restored files: the watcher loads them from flash anew
 	os.Remove(d.RunDir + "/usage.json")
@@ -348,6 +369,16 @@ func importAll(d Deps, data any, lang string) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	// how each device's configuration was made, where the export says (one from before it did says nothing)
+	if made := offersOf(o["issued"], c); len(made) > 0 {
+		issued.Change(d.RunDir, d.DataDir, func(id string) bool { return c.Section(id) != nil }, func(all map[string]issued.Entry) {
+			for id, offer := range made {
+				e := all[id]
+				e.Offer = offer
+				all[id] = e
+			}
+		})
+	}
 	applied := map[string]any{}
 	if d.Apply != nil {
 		applied = d.Apply(lang)
@@ -359,6 +390,22 @@ func importAll(d Deps, data any, lang string) (map[string]any, error) {
 		d.Told()
 	}
 	return applied, nil
+}
+
+// offersOf reads an export's word on how its devices' configurations were made: only for devices the
+// export itself has, only what a record may say.
+func offersOf(v any, c *uci.Config) map[string]handout.Offer {
+	out := map[string]handout.Offer{}
+	list, _ := v.(map[string]any)
+	for id, x := range list {
+		e, _ := x.(map[string]any)
+		if s := c.Section(id); e == nil || s == nil || s.Type != "device" {
+			continue
+		}
+		target, _ := e["target"].(string)
+		out[id] = handout.Offer{Bypass: e["bypass"] == true && e["home"] != true, Home: e["home"] == true, Target: handout.TargetOf(target)}
+	}
+	return out
 }
 
 // BackupCreate saves a backup of a kind ("auto": the nightly one) for who keeps the router on its own.

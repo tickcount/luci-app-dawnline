@@ -23,10 +23,29 @@ import (
 )
 
 var (
-	meshWords    = map[string]string{"off": "devices kept apart", "all": "devices reach each other", "circles": "devices reach each other in circles"}
+	meshWords    = map[string]string{"off": "devices kept apart", "all": "devices reach each other", "own": "each person's devices reach each other"}
 	keepaliveArg = regexp.MustCompile(`^[0-9]{1,3}$`)
 	mtuArg       = regexp.MustCompile(`^[0-9]{1,4}$`)
 )
+
+// meshOf is a choice for devices reaching each other as a page sends it: "circles", which a page from before
+// circles went may still send, is "own" (each person's devices, what somebody in no circle had).
+func meshOf(v string) string {
+	if v == "circles" {
+		return "own"
+	}
+	return v
+}
+
+// meshWritten is that choice as the settings file spells it. "own" is written `circles`, the word the file
+// always had for it: a build from before circles went reads an unknown word as «everyone», so a new word
+// would let everybody reach everybody after a step back, or in a backup carried to an older router.
+func meshWritten(v string) string {
+	if v == "own" {
+		return "circles"
+	}
+	return v
+}
 
 // on tells a switch as a page sends it: true or "1".
 func on(v any) bool { return v == true || v == "1" || num(v) == 1 }
@@ -153,11 +172,11 @@ func serverUpdate(d Deps, a map[string]any) (map[string]any, error) {
 			}
 		}
 		if v["mesh"] != nil {
-			mesh := text(v["mesh"])
+			mesh := meshOf(text(v["mesh"]))
 			if _, known := meshWords[mesh]; !known {
 				return errors.New("Unknown choice for devices reaching each other.")
 			}
-			set("mesh", mesh)
+			set("mesh", meshWritten(mesh))
 			set("device_mesh", "")
 		}
 		// what people may do about routers on their own pages; "ask" is what an unset one means
@@ -314,8 +333,8 @@ func serverUpdate(d Deps, a map[string]any) (map[string]any, error) {
 		if len(what) > 0 {
 			line("changed", strings.Join(what, ", "))
 		}
-		if v["mesh"] != nil && text(v["mesh"]) != was.Mesh {
-			line("changed", meshWords[text(v["mesh"])])
+		if v["mesh"] != nil && meshOf(text(v["mesh"])) != was.Mesh {
+			line("changed", meshWords[meshOf(text(v["mesh"]))])
 		}
 		if v["portal_routers"] != nil && text(v["portal_routers"]) != was.PortalRouters {
 			line("changed", "routers on people's pages: "+text(v["portal_routers"]))
@@ -463,15 +482,15 @@ func serverInterfaces(d Deps, a map[string]any) (map[string]any, error) {
 			}
 		}
 		mesh = srv.Mesh
-		if _, known := meshWords[text(a["mesh"])]; known {
-			mesh = text(a["mesh"])
+		if _, known := meshWords[meshOf(text(a["mesh"]))]; known {
+			mesh = meshOf(text(a["mesh"]))
 		} else if a["device_mesh"] != nil {
 			mesh = "all"
 			if off(a["device_mesh"]) {
 				mesh = "off"
 			}
 		}
-		c.Set(id, "mesh", mesh)
+		c.Set(id, "mesh", meshWritten(mesh))
 		c.Delete(id, "device_mesh")
 		flag := func(k string, v bool) {
 			if v {

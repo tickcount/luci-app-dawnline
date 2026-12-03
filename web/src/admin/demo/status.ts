@@ -5,7 +5,7 @@
 // Pure: no DOM and no LuCI.
 
 import type { DayUsage, Device, Pair, Person, Server, Status } from '../../shared/types';
-import { CIRCLES, PEOPLE, PLACES, SERVER, SERVICES, SPARE, say, type CastDevice, type CastPerson, type Lang } from './cast';
+import { PEOPLE, PLACES, SERVER, SERVICES, SPARE, say, type CastDevice, type CastPerson, type Lang } from './cast';
 import { DAY, DAYS, DEVICES, GB, HOUR, MIN, NOW, TZ, UP, add, addressAt, chance, daily, dayOf, log, midnight, places, sum } from './past';
 
 function device(p: CastPerson, d: CastDevice, lang: Lang, n: number): Device {
@@ -35,8 +35,10 @@ function device(p: CastPerson, d: CastDevice, lang: Lang, n: number): Device {
     hostname: `${slug(say(d.name, 'en'))}.${slug(say(p.name, 'en').split(' ')[0])}.lan`,
     browser_key: !!d.portal,
     config_stale: !!d.stale,
+    config_broken: false,
     config_issued: NOW - d.seen - HOUR,
     lan_bypass: d.kind !== 'router',
+    routes_listed: d.kind !== 'router',
     mtu: 0,
     keepalive: d.keepalive ?? null,
     mtu_used: small ? 1280 : 1380,
@@ -98,7 +100,6 @@ function person(p: CastPerson, lang: Lang, first: number): Person {
     note: p.note ? say(p.note, lang) : '',
     services: [],
     home_nets: [],
-    ...(p.circle ? { circle: p.circle } : {}),
     created: NOW - p.joined * DAY,
     code_set: NOW - p.joined * DAY,
   };
@@ -118,7 +119,7 @@ function servers(series: DayUsage[], people: Person[], lang: Lang): Server[] {
     enabled: true,
     lan_like: false,
     device_mesh: true,
-    mesh: 'circles',
+    mesh: 'all',
     portal_routers: 'ask',
     portal_nets: 'ask',
     home: [{ dev: 'br-lan', nets: [SERVER.home] }],
@@ -194,7 +195,7 @@ export function status(lang: Lang): Status {
     servers: servers(series, people, lang),
     people,
     services: [...SERVICES],
-    circles: CIRCLES.map((c) => ({ id: c.id, server: SERVER.id, name: say(c.name, lang), color: c.color })),
+    circles: [],
     totals: {
       people: people.length,
       devices: DEVICES.length,

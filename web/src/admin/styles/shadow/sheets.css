@@ -239,7 +239,7 @@
   text-align: left;
 }
 
-/* a sheet that sets a few values (flows/form.ts: a home service, a circle, a new server): each field under its
+/* a sheet that sets a few values (flows/form.ts: a home service, a new server): each field under its
    name with its line; the actions at the end */
 .view .choice.fl {
   gap: 6px;
@@ -270,29 +270,6 @@
 }
 .btn.bad-t {
   color: var(--bad);
-}
-/* a circle's colour */
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.swatch {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--sw);
-  transition:
-    transform 150ms var(--ease-out),
-    box-shadow 200ms;
-}
-.swatch:active {
-  transform: scale(0.9);
-}
-.swatch.on {
-  box-shadow:
-    0 0 0 2px var(--raised),
-    0 0 0 4px var(--sw);
 }
 /* the devices at home, each with its ports as chips */
 .hosts {

@@ -228,6 +228,8 @@ func (c *Chores) wan(m *model.Model) {
 	if was == "" {
 		return
 	}
+	// when: a device that was connected then and has not come back is told why (view.Device.Stranded)
+	c.note("wan_at", c.now().Unix())
 	var stuck []string
 	for _, id := range m.ServerIDs() {
 		if srv := m.Servers[id]; m.EndpointHost(srv) == was {

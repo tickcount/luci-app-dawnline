@@ -21,10 +21,17 @@ import (
 
 // What a value may be (dawnline.core).
 var (
-	Access      = []string{"lan", "internet", "both"}
+	Access = []string{"lan", "internet", "both"}
+	// HomeForms is how much of the home a person has, where the settings say it outright (permit.go).
+	HomeForms   = []string{"none", "all", "places"}
 	Kinds       = []string{"computer", "phone", "tablet", "router", "other"}
 	MobileKinds = []string{"phone", "tablet"}
-	Mesh        = []string{"off", "all", "circles"}
+	// Mesh is whose devices reach each other on a server: nobody's, everyone's (of the people who reach the
+	// home), or each person's own. Circles are gone (the owner, 2026-12-02: «круги людей мне вообще кажутся
+	// юзелесс»): the file's `circles` now means "own", which is what a person in no circle had, so an update
+	// never lets anybody reach more than before, and the file keeps that word for it (methods.meshWritten says
+	// why). The circles' sections and a person's `circle` stay in the file as they were, and decide nothing.
+	Mesh = []string{"off", "all", "own"}
 	// PortalRouters is what a person may do about a router on their own page: nothing (the admin adds
 	// it), ask for one, or add one at once. PortalNets: ask for a network behind it, or add one at once.
 	PortalRouters = []string{"off", "ask", "free"}
@@ -171,9 +178,12 @@ type Person struct {
 	BonusUntil  int      `json:"bonus_until"`
 	Services    []string `json:"services"`
 	HomeNets    []string `json:"home_nets"`
-	Circle      string   `json:"circle"`
-	Note        string   `json:"note"`
-	Created     int      `json:"created"`
+	// HomeForm is the `home` option: how much of the home, said outright ("none", "all", "places"). "" in
+	// settings from before it: what `access`, the services and the networks said together then (Permit).
+	HomeForm string `json:"-"`
+	Circle   string `json:"circle"`
+	Note     string `json:"note"`
+	Created  int    `json:"created"`
 	// Devices are the ids of the person's devices, in the file's order.
 	Devices []string `json:"devices"`
 }
@@ -191,10 +201,12 @@ type Device struct {
 	Created      int    `json:"created"`
 	CreatedBy    string `json:"created_by"`
 	Disabled     bool   `json:"disabled"`
-	MTU          int    `json:"mtu"` // 0: the server's
+	// KeyForgotten is when the router let go of the device's private key, once the device connected with it
+	// (unix seconds; 0: it holds it, or never had it). Only new keys give it a configuration again.
+	KeyForgotten int `json:"key_forgotten,omitempty"`
+	MTU          int `json:"mtu"` // 0: the server's
 	// Keepalive is nil for the server's.
 	Keepalive *int `json:"keepalive"`
-	LanBypass bool `json:"lan_bypass"`
 	// Behind is the networks behind a router, as written: BehindOf tells which of them are in effect.
 	Behind []string `json:"behind,omitempty"`
 	// What its owner asked for on their own page and the admin has not answered: Waiting, the router itself
@@ -253,6 +265,8 @@ func Load(c *uci.Config, blocked map[string]any) *Model {
 		// Older files: device_mesh 0/1.
 		if mesh, _ := r.Get("mesh"); has(Mesh, mesh) {
 			srv.Mesh = mesh
+		} else if mesh == "circles" {
+			srv.Mesh = "own"
 		} else if truth(r, "device_mesh", true) {
 			srv.Mesh = "all"
 		} else {
@@ -297,6 +311,9 @@ func Load(c *uci.Config, blocked map[string]any) *Model {
 		if v, _ := r.Get("quota_period"); v == "total" {
 			p.QuotaPeriod = "total"
 		}
+		if v, _ := r.Get("home"); has(HomeForms, v) {
+			p.HomeForm = v
+		}
 		if v, _ := r.Get("dns_mode"); v == "home" {
 			p.DNSMode = "home"
 		}
@@ -316,7 +333,11 @@ func Load(c *uci.Config, blocked map[string]any) *Model {
 			ID: id, Person: text(r, "person", ""), Name: text(r, "name", id), Kind: "other",
 			Address: text(r, "address", ""), PublicKey: text(r, "public_key", ""), PrivateKey: text(r, "private_key", ""),
 			PresharedKey: text(r, "preshared_key", ""), Created: toInt(r, "created", 0), CreatedBy: text(r, "created_by", "admin"),
-			Disabled: truth(r, "disabled", false), MTU: toInt(r, "mtu", 0), LanBypass: truth(r, "lan_bypass", false),
+			Disabled: truth(r, "disabled", false), MTU: toInt(r, "mtu", 0),
+		}
+		// forgotten is what it says only while there is no key: new keys clear it, and a key that is there is held
+		if d.PrivateKey == "" {
+			d.KeyForgotten = toInt(r, "key_forgotten", 0)
 		}
 		if k, _ := r.Get("kind"); has(Kinds, k) {
 			d.Kind = k

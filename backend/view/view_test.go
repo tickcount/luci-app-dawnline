@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/tickcount/luci-app-dawnline/backend/awg"
+	"github.com/tickcount/luci-app-dawnline/backend/issued"
 	"github.com/tickcount/luci-app-dawnline/backend/model"
 	"github.com/tickcount/luci-app-dawnline/backend/uci"
 	"github.com/tickcount/luci-app-dawnline/backend/usage"
@@ -80,7 +81,7 @@ func TestHeldToUcode(t *testing.T) {
 		TS        int64                     `json:"ts"`
 		Usage     *usage.Usage              `json:"usage"`
 		Peers     map[string]awg.Peer       `json:"peers"`
-		Issued    map[string]Issued         `json:"issued"`
+		Issued    map[string]issued.Entry   `json:"issued"`
 		Reconnect map[string]float64        `json:"reconnect"`
 		Watched   map[string]map[string]any `json:"watched"`
 		Alone     map[string]map[string]any `json:"alone"`

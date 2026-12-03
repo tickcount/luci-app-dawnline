@@ -300,6 +300,8 @@ export function netsLabel(nets: string[]): string {
 export function homeOf(p: Person, srv: Server | undefined): string[] {
   if (p.access !== 'both' || !srv) return [];
   const pick = p.home_nets ?? [];
+  // held to single addresses (the form that says the home outright, with no network picked): no home network
+  if (p.home === 'places' && !pick.length) return [];
   return srv.home.filter((h) => !pick.length || pick.includes(h.dev)).flatMap((h) => h.nets);
 }
 

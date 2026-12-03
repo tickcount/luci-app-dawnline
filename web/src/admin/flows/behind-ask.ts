@@ -89,7 +89,7 @@ export function declineMenu(at: HTMLElement, o: Answer) {
 export function askWarnings(p: Person, d: Device, srv: Pick<Server, 'mesh'> | undefined, router: boolean, nets: boolean): string[] {
   return [
     // a router that sends everything into the tunnel brings its whole place's internet with it
-    router && p.access !== 'lan' && !d.lan_bypass
+    router && p.access !== 'lan' && !d.routes_listed
       ? fmt(_('%s has Internet access: all of that place’s internet will go through this tunnel.'), p.name)
       : null,
     nets && srv?.mesh === 'off' ? _('Devices do not see each other on this server: only home devices will reach it.') : null,

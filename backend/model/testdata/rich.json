@@ -74,7 +74,7 @@
 			"detected_wan": "",
 			"detected_lan": "",
 			"lan_like": false,
-			"mesh": "circles",
+			"mesh": "own",
 			"portal_routers": "ask",
 			"portal_nets": "ask",
 			"enabled": true,
@@ -223,8 +223,7 @@
 			"created_by": "portal",
 			"disabled": false,
 			"mtu": 1280,
-			"keepalive": 0,
-			"lan_bypass": true
+			"keepalive": 0
 		},
 		"d_2": {
 			"id": "d_2",
@@ -239,8 +238,7 @@
 			"created_by": "admin",
 			"disabled": true,
 			"mtu": 0,
-			"keepalive": null,
-			"lan_bypass": false
+			"keepalive": null
 		},
 		"d_3": {
 			"id": "d_3",
@@ -255,8 +253,7 @@
 			"created_by": "admin",
 			"disabled": false,
 			"mtu": 0,
-			"keepalive": 60,
-			"lan_bypass": false
+			"keepalive": 60
 		}
 	},
 	"services": {

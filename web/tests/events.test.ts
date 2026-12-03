@@ -129,19 +129,21 @@ describe('a device’s link', () => {
     expect(text(eventText(st, ev({ type: 'device_recovered', detail: 'unstable' })))).toBe('Device Myata · Phone connects normally again');
   });
   it('names the link options the admin changed', () => {
-    expect(deviceChangedText('mtu, keepalive, lan_bypass')).toBe('MTU, keep-alive, LAN Bypass');
+    expect(deviceChangedText('mtu, keepalive, lan_bypass')).toBe('MTU, keep-alive, Local network access');
     expect(deviceChangedText('something new')).toBe('something new');
     expect(text(eventText({ people }, ev({ type: 'device_changed', by: 'admin', detail: 'mtu' })))).toBe(
       'You changed device Phone of Myata · MTU',
     );
   });
   it('says what each option became, and names the portal where a person changed it', () => {
-    expect(deviceChangedText('lan_bypass=on, kind=tablet')).toBe('LAN Bypass on, type: Tablet');
-    expect(deviceChangedText('lan_bypass=off, mtu=1400, keepalive=25')).toBe('LAN Bypass off, MTU 1400, keep-alive 25 s');
+    expect(deviceChangedText('lan_bypass=on, kind=tablet')).toBe('Local network access on, type: Tablet');
+    expect(deviceChangedText('lan_bypass=off, mtu=1400, keepalive=25')).toBe('Local network access off, MTU 1400, keep-alive 25 s');
     expect(deviceChangedText('mtu=auto, keepalive=auto')).toBe('MTU: automatic, keep-alive: automatic');
     const change = ev({ type: 'device_changed', by: 'portal', person: 'p1', device: 'd1', detail: 'kind=phone, lan_bypass=on' });
-    expect(text(eventText({ people }, change))).toBe('Person Myata changed device Phone on their portal · type: Phone, LAN Bypass on');
-    expect(text(eventText({ people }, change, 'p1'))).toBe('Device Phone changed on the portal · type: Phone, LAN Bypass on');
+    expect(text(eventText({ people }, change))).toBe(
+      'Person Myata changed device Phone on their portal · type: Phone, Local network access on',
+    );
+    expect(text(eventText({ people }, change, 'p1'))).toBe('Device Phone changed on the portal · type: Phone, Local network access on');
   });
 });
 

@@ -115,7 +115,7 @@ export function createRouter(o: RouterOpts) {
     const srv = 'DEMOdemoDEMOdemoDEMOdemoDEMOdemoDEMOdemo0k=';
     const mtu = d.kind === 'phone' || d.kind === 'tablet' ? '1280' : '1376';
     const obf: Record<string, string> = plain ? {} : OBF;
-    const lines = ['[Interface]', `PrivateKey = ${priv}`, `Address = 10.8.0.${d.n}/32`, 'DNS = 10.8.0.1', `MTU = ${mtu}`];
+    const lines = ['[Interface]', `PrivateKey = ${priv}`, `Address = 10.8.0.${d.n}/32`, 'DNS = 10.8.0.1, lan', `MTU = ${mtu}`];
     // The .conf names: jc → Jc, jmin → Jmin, h1 → H1.
     for (const [k, v] of Object.entries(obf)) lines.push(`${k[0].toUpperCase()}${k.slice(1)} = ${v}`);
     lines.push('', '[Peer]', `PublicKey = ${srv}`, `PresharedKey = ${psk}`, 'AllowedIPs = 0.0.0.0/0, ::/0');
@@ -182,7 +182,8 @@ export function createRouter(o: RouterOpts) {
       created: clock(),
       by: 'portal',
       stale: false,
-      bypass: b.lan_bypass === true,
+      bypass: b.route === 'local' || (b.route === undefined && b.lan_bypass === true),
+      alone: b.route === 'home',
     };
     // a router is asked of the admin, its networks with it: it waits, and nothing is handed out (nobody answers here)
     if (d.kind === 'router') {
@@ -224,18 +225,14 @@ export function createRouter(o: RouterOpts) {
         d.kind = b.kind as Kind;
       }
       if (typeof b.lan_bypass === 'boolean') d.bypass = b.lan_bypass;
+      if (typeof b.route === 'string') Object.assign(d, { bypass: b.route === 'local', alone: b.route === 'home' });
       // New keys: the old handshake no longer counts, the device connects again once set up.
       d.hs = 0;
       d.stale = false;
+      d.again = true;
       d.connectAt = soon();
       issued = d.id;
       extra = { config: config(d) };
-    } else if (b.action === 'bypass') {
-      needHttps();
-      if (typeof b.on !== 'boolean') refuse(400, 'Unknown action.');
-      // The keys stay; the configuration it holds is out of date until it takes the updated one.
-      d.bypass = b.on as boolean;
-      d.stale = true;
     } else if (b.action === 'networks') {
       // The list its owner wants: one it has and the list lacks goes at once, a new one is asked of the admin;
       // turned-down ones they put away, or ask for again.
@@ -254,7 +251,8 @@ export function createRouter(o: RouterOpts) {
 
   /** One API call: `path` is what follows /<code>/api/. */
   function answer(method: string, path: string, body: Record<string, unknown> = {}): Answer {
-    const segs = path.split('/').filter(Boolean);
+    // what follows a question mark (the device's own system, with its configuration) is no part of the route
+    const segs = path.split('?')[0].split('/').filter(Boolean);
     const route = `${method} ${segs.map((s, i) => (i === 1 && segs[0] === 'devices' ? '*' : s)).join('/')}`;
     try {
       let res: unknown;

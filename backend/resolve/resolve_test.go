@@ -36,9 +36,6 @@ func TestAddresses(t *testing.T) {
 			t.Errorf("%q: %v", host, got)
 		}
 	}
-	if r.HostIP("vpn.example.org") != "203.0.113.7" || r.HostIP("six.example.org") != "2001:db8::6" || r.HostIP("nowhere.example") != "" {
-		t.Fatal("HostIP")
-	}
 	// kept: an answer five minutes, a failure one
 	n := asked.Load()
 	now = now.Add(4 * time.Minute)

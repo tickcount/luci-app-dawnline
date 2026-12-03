@@ -27,6 +27,8 @@ function dev(o: Partial<Device> = {}): Device {
     config_stale: false,
     config_issued: 0,
     lan_bypass: false,
+    config_broken: false,
+    routes_listed: false,
     mtu: 0,
     keepalive: null,
     mtu_used: 1280,
@@ -57,6 +59,12 @@ describe('the set-up sheet’s way', () => {
     expect(wayState(dev({ online: true, handshake: OPENED + 9, setup: setup('flowing') }), OPENED)).toBe('connected');
     // The router's watcher may lag the handshake by a second: data flowing is what counts, not `online`.
     expect(wayState(dev({ online: false, handshake: OPENED + 9, setup: setup('flowing') }), OPENED)).toBe('connected');
+  });
+
+  it('says when a device set up again still knocks with what it held before', () => {
+    expect(wayState(dev({ handshake: 0, set_up_again: true, old_key: true }), OPENED)).toBe('oldkey');
+    // once it connects with the new settings, that is what counts
+    expect(wayState(dev({ online: true, handshake: OPENED + 9, old_key: true, setup: setup('flowing') }), OPENED)).toBe('connected');
   });
 
   it('does not arrive on a handshake alone', () => {

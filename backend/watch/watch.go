@@ -37,6 +37,7 @@ import (
 	"github.com/tickcount/luci-app-dawnline/backend/meter"
 	"github.com/tickcount/luci-app-dawnline/backend/model"
 	"github.com/tickcount/luci-app-dawnline/backend/presence"
+	"github.com/tickcount/luci-app-dawnline/backend/retired"
 	"github.com/tickcount/luci-app-dawnline/backend/uci"
 	"github.com/tickcount/luci-app-dawnline/backend/usage"
 	"github.com/tickcount/luci-app-dawnline/backend/view"
@@ -72,6 +73,16 @@ type Watcher struct {
 	Log      func(format string, args ...any)
 	// Changed is called when a look found something to tell (someone came, left or moved, a link's state).
 	Changed func()
+	// Forget is handed the devices whose private key the router may now let go of: each connected with the key
+	// it holds (a handshake of the tunnel's peer by that device's public key, which only the private key gives),
+	// by id, with the public key seen. Called from Run's own loop after a look, outside the watcher's lock;
+	// nil: keys are kept.
+	Forget func(seen map[string]string)
+	// held is what the last look found for Forget.
+	held map[string]string
+	// Said puts a line into the service log (a knock from a key of nobody here): what happened, a detail,
+	// which server. nil: such things are not told.
+	Said func(msg, detail, who string)
 	// Now and Mono are the clocks (a test's own): the router's time, and seconds that only go forward.
 	Now  func() time.Time
 	Mono func() float64
@@ -96,6 +107,23 @@ type Watcher struct {
 	usage       *usage.Usage
 	lastCollect int64
 	lastFlush   int64
+
+	// Knocks with a key no tunnel holds (knocks.go): the listener's queue under its own lock, then what the
+	// looks made of it.
+	knockMu   sync.Mutex
+	knockQ    []awg.Knock
+	knocked   map[string]int64
+	oldKey    map[string]int64
+	strangers map[string]int64
+	// the hour the service log's lines about strangers are counted in, and how many it had
+	strangerAt, strangerSaid int64
+	knockShown               map[string]bool
+	// when each device's knocks with its old keys began (0: it does not knock so)
+	oldSince map[string]int64
+	// each server's side of what devices must share with it, and since when it is what it is (wire.go)
+	wire       map[string]wireMark
+	retired    map[string]retired.Entry
+	retiredSig string
 
 	prev     *meter.Sample
 	ring     []meter.Point
@@ -128,7 +156,15 @@ func (w *Watcher) World() *view.World {
 	raw, _ := json.Marshal(w.usage)
 	u := usage.Empty()
 	json.Unmarshal(raw, u)
-	return &view.World{M: w.m, Usage: u, Peers: w.peers, Reads: w.reads, Online: online, Link: shown, Setup: setup, Now: w.Now().Unix()}
+	now := w.Now().Unix()
+	knocked, oldKey := w.knockView(now)
+	since := map[string]int64{}
+	for id, mark := range w.wire {
+		if mark.Since != 0 {
+			since[id] = mark.Since
+		}
+	}
+	return &view.World{M: w.m, Usage: u, Peers: w.peers, Reads: w.reads, Online: online, Link: shown, Setup: setup, Knocked: knocked, OldKey: oldKey, WireSince: since, Now: now}
 }
 
 // Run watches until ctx ends, then saves what it holds.
@@ -143,6 +179,11 @@ func (w *Watcher) Run(ctx context.Context) {
 			return
 		case <-tick.C:
 			w.Look()
+			// only here, in the watcher's own loop: a look made for somebody else (a page told the router as it
+			// is) may come while its caller holds the settings, and letting a key go writes them
+			if held := w.takeHeld(); len(held) > 0 && w.Forget != nil {
+				w.Forget(held)
+			}
 		}
 	}
 }
@@ -243,6 +284,7 @@ func (w *Watcher) load() bool {
 	var blocked map[string]any
 	files.ReadJSON(w.RunDir+"/netifd-blocked.json", &blocked)
 	w.m, w.sig = model.Load(c, blocked), sig
+	w.wireMoved()
 	// the largest keepalive each device's server makes (its disguise): what a bare packet may weigh
 	w.ka = map[string]int64{}
 	for _, id := range w.m.DeviceIDs() {
@@ -258,25 +300,60 @@ func (w *Watcher) load() bool {
 // Look is one look at the tunnels. Besides the watcher's own second, whoever tells the topics asks for one
 // first; before Start there is nothing to look with, and it does nothing.
 func (w *Watcher) Look() {
+	held := w.look()
+	w.mu.Lock()
+	w.held = held
+	w.mu.Unlock()
+}
+
+// takeHeld is what the last look found of devices that hold the key the router keeps, once.
+func (w *Watcher) takeHeld() map[string]string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	h := w.held
+	w.held = nil
+	return h
+}
+
+// keyHeld is the devices that hold the private key the router keeps for them: a live handshake of the peer
+// by the device's own public key now (never a handshake remembered from before, which may be an older key's).
+func keyHeld(m *model.Model, peers map[string]awg.Peer) map[string]string {
+	seen := map[string]string{}
+	for id, d := range m.Devices {
+		if d.PrivateKey == "" || d.PublicKey == "" {
+			continue
+		}
+		if p, ok := peers[d.PublicKey]; ok && p.Handshake > 0 {
+			seen[id] = d.PublicKey
+		}
+	}
+	return seen
+}
+
+// look is Look under the watcher's lock: what was seen, and the devices whose key may be let go.
+func (w *Watcher) look() map[string]string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.pres == nil {
-		return
+		return nil
 	}
 	now := w.Now().Unix()
 	files.Write(w.RunDir+"/backend.beat", []byte(fmt.Sprint(now)), 0o644)
 	w.timeZone()
 	if !w.load() {
-		return
+		return nil
 	}
 	m := w.m
 	d := w.Tunnels.Dump(m.TunnelIfnames())
 	w.peers, w.reads = d.Peers, d.Reads
+	// read with the tunnels, whatever else the look goes on to find
+	held := keyHeld(m, w.peers)
 	w.touched = map[string]bool{}
 	w.failing = nil
 	seen := w.pres.Look(m, d, now, func(id string, peer *awg.Peer, on, rekeyed bool) bool {
 		return w.link(id, peer, now, on, rekeyed)
 	})
+	w.knocks(now)
 	for id, h := range w.links {
 		if m.Devices[id] == nil {
 			w.linkDirty = w.linkDirty || h.State != ""
@@ -317,11 +394,11 @@ func (w *Watcher) Look() {
 		}
 	}
 	if len(people) == 0 {
-		return
+		return held
 	}
 	w.save(people)
 	if len(seen.Events) == 0 {
-		return
+		return held
 	}
 	usage.Collect(m, w.usage, d, now)
 	usage.Save(w.usage, w.RunDir, w.DataDir, false, now)
@@ -355,6 +432,7 @@ func (w *Watcher) Look() {
 	if m.Settings.GeoEnabled && len(seen.Addresses) > 0 {
 		w.locate(seen.Addresses)
 	}
+	return held
 }
 
 // locate asks the agent to find the places of these addresses now (it keeps the lookups: they wait on the

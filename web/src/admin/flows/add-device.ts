@@ -11,13 +11,14 @@ import { glide, go, head, openSheet, sub, type View } from '../../portal/ui/shee
 import { once } from '../../portal/ui/feedback';
 import { badLine } from '../../portal/ui/bad-line';
 import { kindOf, kindTiles } from '../../portal/flows/device-form';
+import { targetFor, type Route } from '../../portal/setup';
 import { defaultName, fitName, PICKS, type KindPick } from '../../shared/format';
 import { guardDeviceName } from '../../shared/name-guard';
 import { shake } from '../../shared/shake';
 import { fmt, num } from '../../shared/i18n';
 import { errorText } from '../ui/toast';
 import { ic } from '../ui/icons';
-import { adminLan } from './device-form';
+import { adminRoute } from './device-form';
 import { setupView, type SetupCtx } from './setup';
 import { loadQr } from '../shell/qr';
 import { behindRefetch, takenFor } from '../servers/behind';
@@ -43,7 +44,7 @@ export interface AddCtx {
 function vAdd(c: AddCtx): View {
   const p = c.person;
   let pick: KindPick = 'mobile';
-  let bypass = true;
+  let route: Route = 'local';
   let typed = false;
   const taken = new Set(p.devices.map((d) => d.name.toLowerCase()));
   // The name a kind gives when none is typed: "Phone", then "Phone 2" (as the portal does).
@@ -130,7 +131,7 @@ function vAdd(c: AddCtx): View {
     goBtn.classList.toggle('ready', !!input.value.trim());
     unsay();
   });
-  const lan = adminLan(p, c.server, bypass, (on) => (bypass = on));
+  const lan = adminRoute(p, c.server, route, (r) => (route = r));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = input.value.trim();
@@ -143,7 +144,16 @@ function vAdd(c: AddCtx): View {
       try {
         // the QR generator and the apps' marks come while the router answers (shell/qr.ts)
         const kit = loadQr().catch(() => undefined);
-        const r = await api.deviceCreate(p.id, name, kindOf(pick), bypass, kindOf(pick) === 'router' && nets.length ? nets : undefined);
+        // The admin's browser is never the device being added: its system is told by what it is (setup.ts targetFor).
+        const kind = kindOf(pick);
+        const r = await api.deviceCreate(
+          p.id,
+          name,
+          kind,
+          route,
+          targetFor(kind, 'unknown'),
+          kind === 'router' && nets.length ? nets : undefined,
+        );
         c.added?.(r.id);
         const st = await api.status(1).catch(() => null);
         const d = st?.people.find((x) => x.id === p.id)?.devices.find((x) => x.id === r.id);

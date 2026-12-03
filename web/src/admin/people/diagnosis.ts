@@ -62,6 +62,9 @@ export function linkWords(d: Device): { title: string; line: string } {
   return linkStateText(d.link?.state ?? '') ?? { title: _('Connection keeps dropping'), line: '' };
 }
 
+/** How long after its last knock a device counts as trying now (the router's watch.KnockLive). */
+const KNOCK_LIVE = 180;
+
 /** The device's one line: its state in its colour. */
 export function deviceLine(d: Device, p: Person, c: Clock): Line {
   if (d.disabled) return { text: _('Disabled'), tone: '' };
@@ -74,11 +77,19 @@ export function deviceLine(d: Device, p: Person, c: Clock): Line {
           tone: 'warn',
           why: _('Its owner added this router on their page: it connects once you accept it.'),
         };
-  if (d.config_stale && d.handshake)
+  // what it must share with the server changed: the configuration it holds no longer connects
+  if (d.config_broken && d.handshake)
     return {
       text: _('Needs a new configuration'),
+      tone: 'bad',
+      why: _('The server’s settings changed after it was set up: it cannot connect until it takes the new configuration.'),
+    };
+  // the rest is the device's own business: it connects with the old one, by its older values
+  if (d.config_stale && d.handshake)
+    return {
+      text: _('Older configuration'),
       tone: 'warn',
-      why: _('Its configuration changed after it was set up: the device has the old one.'),
+      why: _('Its configuration changed after it was set up: it still connects with the old one, by its older settings.'),
     };
   if (d.online && p.state === 'quota') return { text: _('Online · data limit reached'), tone: 'warn' };
   if (d.link) {
@@ -86,7 +97,30 @@ export function deviceLine(d: Device, p: Person, c: Clock): Line {
     return { text: w.title, tone: 'warn', why: w.line };
   }
   if (d.online) return { text: _('Online'), tone: 'ok' };
+  // new keys, and it knocks with the ones it had: its app still runs the old configuration
+  if (!d.handshake && d.old_key)
+    return {
+      text: _('Uses its old keys'),
+      tone: 'warn',
+      why: _('It got new keys and tries to connect with the ones it had: the new configuration is not in its app yet.'),
+    };
+  // kept out (its person is stopped) and trying: now, or when it last did
+  if (d.knock)
+    return {
+      text: c.now - d.knock <= KNOCK_LIVE ? _('Tries to connect') : fmt(_('Tried %s', 'to connect'), ago(d.knock, c.now)),
+      tone: '',
+      why: _('The tunnel does not let it in while its person’s access is stopped.'),
+    };
   if (!d.handshake) return { text: _('Not set up yet'), tone: 'warn' };
+  // connected when the router's address changed, gone since: its app holds the old address
+  if (d.stranded)
+    return {
+      text: _('Needs a VPN restart'),
+      tone: 'warn',
+      why: _(
+        'It was connected when the router’s address changed and has not come back: its app may still try the old address. Turning its tunnel off and on makes it look the address up again.',
+      ),
+    };
   return { text: fmt(_('Last seen %s'), ago(d.handshake, c.now)), tone: '' };
 }
 
@@ -146,7 +180,9 @@ function serverStep(srv: Server | undefined, c: Clock): Step {
 function deviceStep(d: Device): Step {
   const title = _('Device');
   if (d.disabled) return { id: 'device' as const, title, line: _('Disabled by you'), state: 'bad', fix: ['device-on'] };
-  if (d.config_stale) return { id: 'device' as const, title, line: _('Needs a new configuration'), state: 'bad', fix: ['show'] };
+  if (d.config_broken) return { id: 'device' as const, title, line: _('Needs a new configuration'), state: 'bad', fix: ['show'] };
+  if (d.config_stale)
+    return { id: 'device' as const, title, line: _('Has an older configuration: it still connects'), state: 'warn', fix: ['show'] };
   return { id: 'device' as const, title, line: _('Enabled, its configuration is current'), state: 'ok' };
 }
 

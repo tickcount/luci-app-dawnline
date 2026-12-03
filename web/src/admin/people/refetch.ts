@@ -12,9 +12,9 @@ export function refetchCount(p: Person, patch: { access?: Person['access']; dns_
   const live = p.devices.filter((d) => d.handshake && !d.disabled);
   const access = patch.access ?? p.access;
   if (patch.access && patch.access !== p.access)
-    return p.access === 'lan' || access === 'lan' ? live.length : live.filter((d) => d.lan_bypass).length;
+    return p.access === 'lan' || access === 'lan' ? live.length : live.filter((d) => d.routes_listed).length;
   // The DNS only matters on Home only: the others keep the server's.
   if (patch.dns_mode && patch.dns_mode !== p.dns_mode) return access === 'lan' ? live.length : 0;
-  if (patch.home_nets) return access === 'lan' ? live.length : access === 'both' ? live.filter((d) => d.lan_bypass).length : 0;
+  if (patch.home_nets) return access === 'lan' ? live.length : access === 'both' ? live.filter((d) => d.routes_listed).length : 0;
   return 0;
 }

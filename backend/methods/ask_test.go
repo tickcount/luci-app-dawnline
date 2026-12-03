@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tickcount/luci-app-dawnline/backend/handout"
 	"github.com/tickcount/luci-app-dawnline/backend/health"
 	"github.com/tickcount/luci-app-dawnline/backend/model"
 	"github.com/tickcount/luci-app-dawnline/backend/usage"
@@ -95,7 +96,7 @@ func TestRequestsFromThePortal(t *testing.T) {
 		t.Error("a router that waits is in the tunnel, or Lev's phone is not")
 	}
 	_, m, _ := st.Read()
-	if cfg := configOf(d, m, dacha); cfg != nil {
+	if cfg := configOf(d, m, dacha, handout.Offer{}); cfg != nil {
 		t.Errorf("a router that waits has a configuration: %v", cfg)
 	}
 	if _, err := DeviceRotateAs(d, map[string]any{"id": dacha}, lev); err == nil || !strings.Contains(err.Error(), "waits for an answer") {

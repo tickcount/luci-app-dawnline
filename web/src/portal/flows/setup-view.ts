@@ -16,13 +16,30 @@ import { vpnKey, vpnQrText } from '../../shared/vpnkey';
 import { ApiError, call } from '../api';
 import { h, put } from '../dom';
 import { SMOOTH, play } from '../motion';
-import { APP_NAME, appsFor, appsOn, deviceNoun, inWebview, keyFileName, sameDevice, setupLink, type AppId } from '../setup';
+import {
+  APP_NAME,
+  type AppId,
+  appsFor,
+  appsOn,
+  awgNeeds,
+  deviceNoun,
+  inWebview,
+  keyFileName,
+  ownTarget,
+  profileFits,
+  profileHere,
+  sameDevice,
+  setupLink,
+  v2rNeedsNew,
+  profileInSafari,
+} from '../setup';
 import { pageUrl, platform, preset, repaint } from '../state';
 import { accordion, regrow } from '../ui/accordion';
+import { foldIn } from '../ui/fold';
 import { codeRow, linkRow, type CodeRow } from '../ui/codes';
 import { once, toast } from '../ui/feedback';
 import { glass, glassOf, markShape } from '../ui/glass';
-import { morphInto, morphText } from '../ui/morph';
+import { morphInto, morphText, swapWhole } from '../ui/morph';
 import { iconSeg, type IconSeg } from '../ui/seg';
 import { glide, go, head, onClosed, onLeave, openSheet, sub, type View } from '../ui/sheet';
 import { notice } from '../page/notices';
@@ -30,6 +47,7 @@ import { secureFirst, showSecure } from './secure';
 import {
   APP_ICON,
   connPill,
+  autoRows,
   connectKids,
   filePane,
   recallApp,
@@ -39,13 +57,19 @@ import {
   sendKids,
   storeBlock,
   type SetupCtx,
+  safariLine,
 } from './setup-parts';
 import { follow, waitWay } from '../ui/wait-way';
 import { watchFirstConnection } from './wait';
 
-async function getConfig(d: Device): Promise<ClientConfig | null> {
+/**
+ * The device's configuration, made as it was last. Open on the device itself, the page says which system that
+ * is: its LAN Bypass list is then written the way that system's app reads it (setup.ts ownTarget).
+ */
+async function getConfig(d: Device, here: boolean): Promise<ClientConfig | null> {
+  const target = ownTarget(d.kind, platform(), here);
   try {
-    return await call<ClientConfig>(`devices/${d.id}/config`);
+    return await call<ClientConfig>(`devices/${d.id}/config${target === null ? '' : `?target=${target}`}`);
   } catch (e) {
     if (e instanceof ApiError && e.httpsUrl) showSecure(e.httpsUrl);
     else toast((e as Error).message, true);
@@ -60,7 +84,7 @@ async function getConfig(d: Device): Promise<ClientConfig | null> {
 export async function openSetup(d: Device, from?: EventTarget | null, here = false) {
   if (secureFirst()) return;
   const run = async () => {
-    const cfg = await getConfig(d);
+    const cfg = await getConfig(d, here);
     if (!cfg) return;
     const key = await vpnKey(cfg, cfg.server);
     openSheet(() => setupView(d, cfg, key, here));
@@ -132,16 +156,44 @@ function setupView(d: Device, cfg: ClientConfig, key: string, here = false): Vie
   // AmneziaWG first, as the picker lists it; a device set up before opens on the app it was set up with.
   let app: AppId = recallApp(d) ?? 'awg';
   if (!choices.some((a) => a.id === app)) app = choices[0].id;
-  // V2RayTun takes the server by its IP (shared/awglink.ts): only when the address is a name do the words say what that means.
-  const ip = cfg.amnezia.host_ip;
-  // Its Windows app resolves the name itself (amneziawg-windows, before the tunnel starts): there the link keeps
-  // the name, so a new address at home does not break it, and nothing needs saying.
-  const named = same && pf === 'windows';
-  const link = awgLink(cfg.conf, cfg.server, named ? null : ip);
-  const byIp = !named && !!ip && ip !== cfg.amnezia.host.replace(/^\[(.*)\]$/, '$1');
+  // V2RayTun gets the server by its name (shared/awglink.ts). Its Android app looks a name up only since 5.27.84:
+  // where the address is a name and this is not its Windows app (which always did), the words say which version it takes.
+  const link = awgLink(cfg.conf, cfg.server);
+  const v2rNew = v2rNeedsNew(cfg.amnezia.host, same ? pf : null);
+  // AmneziaWG refuses a file for one value it does not know: the words say which version knows this one's
+  const awgNew = router ? null : awgNeeds(cfg.amnezia.obfuscation, same ? pf : null);
   // The disguise off: WireGuard takes AmneziaWG's file and code (one choice, both names; a router keeps both packages).
   const wgToo = preset() === 'off' && !router;
-  const c: SetupCtx = { d, cfg, key, link, byIp, wgToo, pf, there, app: () => app, same: () => same };
+  // Where it turns on by itself: two switches over the connection, where a profile can say so (an iPhone or an
+  // iPad set up from its own Safari, or a Mac from any browser, with a key the router holds; a Mac's second
+  // switch is a cable). They stand through every refill: a press
+  // only refills what is under them.
+  const homeScreen = !!(navigator as Navigator & { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone)').matches;
+  const auto = profileHere(pf, same, d.browser_key, navigator.userAgent, homeScreen)
+    ? autoRows(() => (glide(fill), regrowAll()), pf === 'mac')
+    : null;
+  // Not in Safari nor from the Home Screen (another browser, a page inside an app): a line in their place says
+  // where it is set up, with the link
+  const safari =
+    !auto && profileInSafari(pf, same, d.browser_key, navigator.userAgent, homeScreen) ? safariLine(setupLink(pageUrl(), d.id)) : null;
+  /** What stands over the connection for AmneziaWG alone: the switches, or that line. */
+  const autoBox = auto?.el ?? safari;
+  const c: SetupCtx = {
+    d,
+    cfg,
+    key,
+    link,
+    v2rNew,
+    awgNew,
+    safariLink: homeScreen ? setupLink(pageUrl(), d.id) : null,
+    wgToo,
+    pf,
+    there,
+    app: () => app,
+    same: () => same,
+    again: !!d.set_up_again,
+    auto: () => (auto && profileFits(app, pf, same, d.browser_key, navigator.userAgent, homeScreen) ? auto.get() : null),
+  };
 
   // The pickers and the boxes a pick changes live across repaints: a pick only
   // refills what it changes, so the pills glide and nothing else in the sheet moves.
@@ -158,7 +210,7 @@ function setupView(d: Device, cfg: ClientConfig, key: string, here = false): Vie
         // The sheet glides to its new height; inside, what changed morphs (morphInto). A row still opening
         // around what changed glides on to its new height, and the sheet with it.
         glide(fill);
-        regrow(title1, getBox, addBox, codeBox, sendBox);
+        regrowAll();
       },
     );
     segs.push(s);
@@ -169,6 +221,7 @@ function setupView(d: Device, cfg: ClientConfig, key: string, here = false): Vie
   const addBox = h('div', { class: 'step-box' });
   const codeBox = h('div', { class: 'step-box' });
   const sendBox = h('div', { class: 'step-box' });
+  const regrowAll = () => regrow(title1, getBox, addBox, codeBox, sendBox);
   // Not on the device: the link goes there (as a code for a phone's camera); the page there does the rest.
   const linkThere = setupLink(pageUrl(), d.id);
   // A connection too long for a camera (a key this browser cannot compress, a configuration with a long list of
@@ -205,13 +258,31 @@ function setupView(d: Device, cfg: ClientConfig, key: string, here = false): Vie
   /** The picked app's own mark, as the glass of the row that adds the connection (a device set up from here). */
   let appGlass = glassOf(markShape(APP_ICON[app]));
 
+  /** Is the connection's box the profile (a switch on, AmneziaWG picked), not the file? */
+  let asProfile = false;
+  /** Do the two switches show (AmneziaWG is picked)? */
+  let autoShown = false;
+
   /** Everything a pick changes, refilled in place. */
   function fill() {
     morphText(title1, router ? fmt(_('Get %s on the router'), APP_NAME[app]) : fmt(_('Get %s'), APP_NAME[app]), undefined, { whole: true });
     morphInto(getBox, storeBlock(app, pf, router, wgToo));
+    // the two switches are AmneziaWG's alone: a profile names that app
+    if (autoBox) {
+      const show = app === 'awg';
+      // as a block of a form opens and folds away, the gap over it with it (a pick back half-way goes on from
+      // there); as it stands, before the sheet is up
+      if (!autoBox.isConnected) autoBox.hidden = !show;
+      else if (show !== autoShown) foldIn(autoBox, show, 10);
+      autoShown = show;
+    }
     // The router's file is the same for either app: it stays as it is (a folded configuration stays folded).
-    if (!router) morphInto(addBox, connectKids(c));
+    // a file and its steps, or the profile and its own: from one to the other the box swaps whole (two lists of
+    // steps never stand over each other); within one, what changed morphs
+    const profileNow = !router && !!c.auto() && (c.auto()!.wifi || c.auto()!.cell);
+    if (!router) (profileNow !== asProfile && addBox.firstChild ? swapWhole : morphInto)(addBox, connectKids(c));
     else if (!addBox.firstChild) put(addBox, filePane(cfg));
+    asProfile = profileNow;
     // The connection as a code: only a phone or a tablet set up from here shows one.
     if (layout === 'away') {
       // V2RayTun scans its link: a .conf would come in named by the clock, the link carries the server's name.
@@ -223,7 +294,7 @@ function setupView(d: Device, cfg: ClientConfig, key: string, here = false): Vie
           scan.set(app);
         }
       } else {
-        scan = scanLine(app, byIp, wgToo);
+        scan = scanLine(app, v2rNew, wgToo, awgNew);
         code = codeRow(text, [scan.el], tooLong);
         codeBox.replaceChildren(code.el);
       }
@@ -250,7 +321,7 @@ function setupView(d: Device, cfg: ClientConfig, key: string, here = false): Vie
   const pickEl = inSteps ? null : picker();
   const pick = pickEl ? h('div', { class: 'conn-pick' }, pickEl) : null;
   const box = layout === 'away' ? codeBox : layout === 'pc-away' ? sendBox : addBox;
-  const conn = h('div', { class: 'conn' }, pick, box);
+  const conn = h('div', { class: 'conn' }, pick, autoBox, box);
 
   const body = h('div', { class: 'setup' });
   if (inWebview(navigator.userAgent))

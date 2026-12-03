@@ -85,7 +85,6 @@ export interface CastPerson {
   /** Days since they were paused. */
   paused?: number;
   note?: Said;
-  circle?: string;
 }
 
 export const SERVER = {
@@ -112,11 +111,6 @@ export const SPARE = {
   subnet: '10.9.0.0/24',
   address: '10.9.0.1',
 } as const;
-
-export const CIRCLES: readonly { id: string; name: Said; color: number }[] = [
-  { id: 'c1', name: ['Family', 'Семья'], color: 0 },
-  { id: 'c2', name: ['Guests', 'Гости'], color: 3 },
-];
 
 /** What is shared at home (Access). */
 export const SERVICES: readonly { id: string; name: string; address: string; ports: string[] }[] = [
@@ -157,7 +151,6 @@ export const PEOPLE: readonly CastPerson[] = [
     limit: 4,
     ends: 2,
     note: ['Sister', 'Сестра'],
-    circle: 'c1',
     devices: [
       {
         id: 'd_l1',
@@ -183,7 +176,6 @@ export const PEOPLE: readonly CastPerson[] = [
     joined: 60,
     limit: 3,
     quota: [50, 'month'],
-    circle: 'c1',
     devices: [
       { id: 'd_m1', name: 'Galaxy S24', kind: 'phone', added: 60, gb: 22.1, on: 2.2, seen: 25, at: 'inland' },
       { id: 'd_m2', name: laptop, kind: 'computer', added: 58, gb: 28.2, seen: 5 * 3600, at: 'inland' },
@@ -239,7 +231,6 @@ export const PEOPLE: readonly CastPerson[] = [
     limit: 1,
     ends: -7,
     paused: 7,
-    circle: 'c2',
     devices: [{ id: 'd_g1', name: 'iPhone', kind: 'phone', added: 20, gb: 1.4, seen: 10 * 86400, at: 'far' }],
   },
 ];

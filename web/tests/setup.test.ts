@@ -7,16 +7,28 @@ import {
   appsOn,
   importPath,
   importSteps,
+  awgNeeds,
+  inSafari,
   inWebview,
   keyFileName,
   keyIntent,
+  oldTunnel,
   opensKeyLinks,
+  ownTarget,
   platformOf,
+  profileFits,
+  profileInSafari,
+  profileSteps,
+  profileUrl,
+  routeOf,
   sameDevice,
   scanPath,
   setupFromHash,
   setupLink,
   storeFor,
+  targetAgain,
+  targetFor,
+  v2rNeedsNew,
   wantsAdd,
 } from '../src/portal/setup';
 
@@ -164,11 +176,21 @@ describe('setup', () => {
     expect(url.endsWith('#Home%20Server')).toBe(true);
   });
 
-  it('names the server by its IP in the link where one is given (V2RayTun’s core takes no name)', () => {
+  it('names the server in the link as the configuration does, and says where V2RayTun must be new enough to look a name up', () => {
     const conf = '[Interface]\nPrivateKey = k=\n\n[Peer]\nPublicKey = p=\nEndpoint = engage.example.eu:4500\n';
-    expect(awgLink(conf, 'Home', '203.0.113.7')).toBe('awg://k%3D@203.0.113.7:4500?publickey=p%3D#Home');
-    expect(awgLink(conf, 'Home', '2001:db8::7')).toContain('@[2001:db8::7]:4500?');
-    expect(awgLink(conf, 'Home', null)).toContain('@engage.example.eu:4500?');
+    expect(awgLink(conf, 'Home')).toBe('awg://k%3D@engage.example.eu:4500?publickey=p%3D#Home');
+    // a search domain after the servers stays out of the link: its `dns` is addresses alone
+    const named =
+      '[Interface]\nPrivateKey = k=\nDNS = 10.8.0.1, fd00::53, lan\n[Peer]\nPublicKey = p=\nEndpoint = engage.example.eu:4500\n';
+    expect(awgLink(named, 'Home')).toBe('awg://k%3D@engage.example.eu:4500?publickey=p%3D&dns=10.8.0.1%2Cfd00%3A%3A53#Home');
+    // a name on Android, or where the system is not known: its newer app; its Windows app always looked names up
+    expect(v2rNeedsNew('engage.example.eu', 'android')).toBe(true);
+    expect(v2rNeedsNew('engage.example.eu', null)).toBe(true);
+    expect(v2rNeedsNew('engage.example.eu', 'windows')).toBe(false);
+    // an address written as numbers needs no look-up
+    expect(v2rNeedsNew('203.0.113.7', 'android')).toBe(false);
+    expect(v2rNeedsNew('2001:db8::7', null)).toBe(false);
+    expect(v2rNeedsNew('[2001:db8::7]', 'android')).toBe(false);
   });
 
   it('offers V2RayTun for AmneziaWG 2.0 and plain WireGuard, never for 3.1 (Maximum)', () => {
@@ -236,5 +258,144 @@ describe('setup', () => {
   it('spots in-app browsers', () => {
     expect(inWebview(`${ANDROID} Telegram-Android/10.0`)).toBe(true);
     expect(inWebview(IPHONE)).toBe(false);
+  });
+
+  it('says which system a configuration is for only when the page is open on that device', () => {
+    // open on the device itself: its own system
+    expect(ownTarget('phone', 'ios')).toBe('apple');
+    expect(ownTarget('tablet', 'android')).toBe('android');
+    expect(ownTarget('computer', 'windows')).toBe('windows');
+    expect(ownTarget('computer', 'mac')).toBe('apple');
+    // Linux has no app with a switch of its own: the list every system takes
+    expect(ownTarget('computer', 'linux')).toBe('');
+    // not that device: a phone added from a computer, a computer from a phone, a router, an admin's browser
+    expect(ownTarget('phone', 'windows')).toBeNull();
+    expect(ownTarget('computer', 'ios')).toBeNull();
+    expect(ownTarget('router', 'windows')).toBeNull();
+    expect(ownTarget('phone', 'unknown')).toBeNull();
+    // a television opened from its own set-up link is that device
+    expect(ownTarget('other', 'android')).toBeNull();
+    expect(ownTarget('other', 'android', true)).toBe('android');
+  });
+
+  it('makes a new configuration for the system it can tell, and never the Windows way by guess', () => {
+    expect(targetFor('phone', 'android')).toBe('android');
+    expect(targetFor('computer', 'windows')).toBe('windows');
+    // from elsewhere: a phone or a tablet gets the Apple app's list, anything else the one every system takes
+    expect(targetFor('phone', 'windows')).toBe('apple');
+    expect(targetFor('tablet', 'unknown')).toBe('apple');
+    expect(targetFor('computer', 'ios')).toBe('');
+    expect(targetFor('computer', 'unknown')).toBe('');
+    expect(targetFor('router', 'windows')).toBe('');
+    expect(targetFor('other', 'unknown')).toBe('');
+  });
+
+  it('keeps what a device said of its own system when it is set up again from elsewhere', () => {
+    // from the admin's browser, or another device: what it was last made for stays
+    expect(targetAgain('phone', { kind: 'phone', target: 'android' }, 'unknown')).toBe('android');
+    expect(targetAgain('computer', { kind: 'computer', target: 'windows' }, 'ios')).toBe('windows');
+    // open on the device itself, the page knows better
+    expect(targetAgain('phone', { kind: 'phone', target: 'android' }, 'ios')).toBe('apple');
+    // nothing known, or it became another kind of device: as for a new one
+    expect(targetAgain('phone', { kind: 'phone' }, 'unknown')).toBe('apple');
+    expect(targetAgain('computer', { kind: 'phone', target: 'android' }, 'unknown')).toBe('');
+  });
+
+  it('says which AmneziaWG a configuration needs, by the newest value in it', () => {
+    // plain WireGuard, or the 2.0 disguise: any app
+    expect(awgNeeds({}, 'ios')).toBeNull();
+    expect(awgNeeds(undefined, null)).toBeNull();
+    expect(awgNeeds({ jc: '4', s1: '15', h1: '5-900', i1: '<r 2>', random_trailers: '', header_protection_key: '' }, 'android')).toBeNull();
+    // the values of 3.0: Windows had no 3.0 of its own
+    expect(awgNeeds({ header_protection_key: 'k' }, 'ios')).toBe('3.0');
+    expect(awgNeeds({ rekey_after_time: '100-120' }, null)).toBe('3.0');
+    expect(awgNeeds({ header_protection_key: 'k' }, 'windows')).toBe('3.1');
+    // the values of 3.1, whatever they say: an older app refuses the key itself
+    expect(awgNeeds({ header_protection_key: 'k', random_trailers: 'off' }, 'ios')).toBe('3.1');
+    expect(awgNeeds({ disable_cookies: 'on' }, 'android')).toBe('3.1');
+  });
+
+  it('offers a profile only where one can be installed: AmneziaWG on an iPhone, from its own browser', () => {
+    expect(profileFits('awg', 'ios', true, false, IPHONE)).toBe(true);
+    // from the page kept on the Home Screen too, which does not call itself Safari
+    const HOME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+    expect(profileFits('awg', 'ios', true, false, HOME, true)).toBe(true);
+    expect(profileFits('awg', 'ios', true, false, IPHONE, true)).toBe(true);
+    expect(profileInSafari('ios', true, false, HOME, true)).toBe(false);
+    // the same page in a browser that is not Safari: no profile, and the page says to open Safari
+    expect(profileFits('awg', 'ios', true, false, HOME)).toBe(false);
+    expect(profileInSafari('ios', true, false, HOME)).toBe(true);
+    // in Safari there is nothing to say; nor where no profile would fit anyway
+    expect(profileInSafari('ios', true, false, IPHONE)).toBe(false);
+    expect(profileInSafari('ios', true, true, HOME)).toBe(false);
+    expect(profileInSafari('ios', false, false, HOME)).toBe(false);
+    expect(profileInSafari('android', true, false, ANDROID)).toBe(false);
+    expect(profileInSafari('mac', true, false, IPHONE)).toBe(false);
+    // another app, another system, another device's browser, or a key the router does not hold
+    expect(profileFits('vpn', 'ios', true, false, IPHONE)).toBe(false);
+    expect(profileFits('wg', 'ios', true, false, IPHONE)).toBe(false);
+    expect(profileFits('awg', 'android', true, false, ANDROID)).toBe(false);
+    // a Mac, from any browser: there the profile is a file, saved and opened
+    const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+    expect(profileFits('awg', 'mac', true, false, MAC)).toBe(true);
+    expect(profileFits('awg', 'mac', false, false, MAC)).toBe(false);
+    expect(profileFits('awg', 'mac', true, true, MAC)).toBe(false);
+    expect(profileFits('vpn', 'mac', true, false, MAC)).toBe(false);
+    expect(profileFits('awg', 'ios', false, false, IPHONE)).toBe(false);
+    expect(profileFits('awg', 'ios', true, true, IPHONE)).toBe(false);
+    // only Safari hands a profile to Settings: not Chrome or Firefox on the iPhone, not a page inside an app
+    const os = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+    expect(inSafari(IPHONE)).toBe(true);
+    // an iPad that asks for desktop pages
+    expect(
+      inSafari('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15'),
+    ).toBe(true);
+    for (const ua of [
+      `${os} CriOS/130.0.6723.90 Mobile/15E148 Safari/604.1`,
+      `${os} FxiOS/131.0 Mobile/15E148 Safari/605.1.15`,
+      `${os} Version/18.1 EdgiOS/130.0.2849.80 Mobile/15E148 Safari/605.1.15`,
+      `${os} Mobile/15E148`,
+      `${os} Version/18.1 Mobile/15E148 Safari/604.1 Telegram-iOS/11.3`,
+    ]) {
+      expect(inSafari(ua), ua).toBe(false);
+      expect(profileFits('awg', 'ios', true, false, ua), ua).toBe(false);
+    }
+    // the profile is a file under the personal link, asked for by the two switches as they stand
+    expect(profileUrl('/kamiro-telosu-bavine', 'd_0a1b2c3d', { wifi: true, cell: false })).toBe(
+      '/kamiro-telosu-bavine/api/devices/d_0a1b2c3d/profile?wifi=1&cell=0',
+    );
+    expect(profileUrl('', 'd_0a1b2c3d', { wifi: false, cell: true })).toBe('/api/devices/d_0a1b2c3d/profile?wifi=0&cell=1');
+    // and in the page's language, when it names one: the profile says of itself what it does
+    expect(profileUrl('', 'd_0a1b2c3d', { wifi: true, cell: true }, 'ru')).toBe('/api/devices/d_0a1b2c3d/profile?wifi=1&cell=1&lang=ru');
+    expect(profileUrl('', 'd_0a1b2c3d', { wifi: true, cell: true }, 'ru&x=1')).toBe('/api/devices/d_0a1b2c3d/profile?wifi=1&cell=1');
+    // a Mac's: its other network is a cable, and the file a download
+    expect(profileUrl('', 'd_0a1b2c3d', { wifi: false, cell: true }, 'ru', true)).toBe(
+      '/api/devices/d_0a1b2c3d/profile?wifi=0&cell=1&mac=1&lang=ru',
+    );
+    // installed through Settings, and the app is opened once afterwards
+    const steps = profileSteps();
+    expect(steps).toHaveLength(4);
+    expect(steps[1]).toEqual(['Settings → ', 'Profile Downloaded']);
+    expect(steps[3][0]).toBe('Open AmneziaWG once');
+  });
+
+  it('has a device that is set up again remove its old tunnel first, in the tunnel apps', () => {
+    expect(oldTunnel('awg', 'Ames-Gateway.conf', true)).toBe('Ames-Gateway');
+    expect(oldTunnel('wg', 'Ames-Gateway.CONF', true)).toBe('Ames-Gateway');
+    // a first set-up has nothing to remove
+    expect(oldTunnel('awg', 'Ames-Gateway.conf', false)).toBeNull();
+    // AmneziaVPN and V2RayTun name what they import themselves
+    expect(oldTunnel('vpn', 'Ames-Gateway.conf', true)).toBeNull();
+    expect(oldTunnel('v2r', 'Ames-Gateway.conf', true)).toBeNull();
+  });
+});
+
+describe('the route a device is offered again', () => {
+  it('is the one it was set up with: the home alone, all but its local network, or everything', () => {
+    expect(routeOf({ lan_bypass: false })).toBe('all');
+    expect(routeOf({ lan_bypass: true })).toBe('local');
+    expect(routeOf({ lan_bypass: false, route: 'home' })).toBe('home');
+    // the home alone wins where a record holds both
+    expect(routeOf({ lan_bypass: true, route: 'home' })).toBe('home');
   });
 });

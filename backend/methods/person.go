@@ -24,6 +24,10 @@ import (
 // applied and told; a name and a move are one person at a time.
 var personFields = []string{"name", "access", "device_limit", "expires", "quota_gb", "quota_period", "bonus_gb", "note", "dns_mode", "server"}
 
+// formFields are the ones that say what a person reaches: with any of them given, a person whose settings
+// say `home` (or a call that gives it) is written in that form again (formed).
+var formFields = []string{"access", "home", "services", "home_nets"}
+
 // fields is a person's changes from a call's arguments: the known ones that are given, and their names in
 // the order ucode keeps them (the fields, then paused, services, circle, home_nets).
 func fieldsOf(a map[string]any) (f map[string]any, order []string) {
@@ -39,6 +43,9 @@ func fieldsOf(a map[string]any) (f map[string]any, order []string) {
 	}
 	if a["paused"] != nil {
 		take("paused")
+	}
+	if a["home"] != nil {
+		take("home")
 	}
 	if _, list := a["services"].([]any); list {
 		take("services")
@@ -305,6 +312,69 @@ func updatePerson(c *uci.Config, m *model.Model, id string, f map[string]any, re
 			set("paused", "")
 		}
 	}
+	return formed(c, p, id, f)
+}
+
+// formed writes what a person reaches in the form that says how much of the home outright (`home`), where a
+// call gives it or the person's settings already have it. A call from a page that knows nothing of `home`,
+// about a person whose settings do not have it either, is left as written above: the old form, read as it
+// always was. In the new form `access` gives the internet (and "internet" alone: none of the home), `home`
+// how much of the home ("all", or "places": the picked networks and the home services together, nothing
+// else), and the two are written as model.WriteForm says, so that an older build never reads more than this.
+func formed(c *uci.Config, p *model.Person, id string, f map[string]any) error {
+	touched := false
+	for _, k := range formFields {
+		touched = touched || f[k] != nil
+	}
+	form, given := f["home"].(string)
+	if !touched || (!given && p.HomeForm == "") {
+		return nil
+	}
+	if given && form != "all" && form != "places" {
+		return errors.New("Home access must be all or places.")
+	}
+	// what was asked, over what stands
+	now := p.Permit()
+	internet, home := now.Internet, now.Home
+	if a, ok := f["access"].(string); ok {
+		internet, home = a != "lan", a != "internet"
+	}
+	if !given {
+		if form = p.HomeForm; form != "all" && form != "places" {
+			form = "all"
+		}
+	}
+	if !home {
+		form = "none"
+	}
+	// the two lists as this call leaves them
+	s := c.Section(id)
+	nets, hosts := s.Values["home_net"].List, s.Values["service"].List
+	// A page that knows nothing of `home` says the same with its lists: a service picked is all of the home
+	// that person reaches (so the whole home becomes places), and the last one unpicked with no network
+	// picked is the whole home again. Its pick is never dropped for a word it did not send.
+	if list, picked := f["services"].([]any); picked && !given && home {
+		if len(list) > 0 {
+			form = "places"
+		} else if len(nets) == 0 {
+			form = "all"
+		}
+	}
+	if form == "places" && len(nets) == 0 && len(hosts) == 0 {
+		return errors.New("Pick at least one home network or home service, or give the whole home.")
+	}
+	if form != "places" {
+		c.Delete(id, "home_net")
+		c.Delete(id, "service")
+		hosts = nil
+	}
+	access, word := model.WriteForm(internet, form, len(hosts) > 0)
+	c.Set(id, "access", access)
+	if word == "" {
+		c.Delete(id, "home")
+	} else {
+		c.Set(id, "home", word)
+	}
 	return nil
 }
 
@@ -356,7 +426,8 @@ func personUpdate(d Deps, a map[string]any) (map[string]any, error) {
 	var changes []string
 	for _, k := range order {
 		switch {
-		case k == "note":
+		// `home` is the form the lists beside it are written in, not a change of its own to tell
+		case k == "note" || k == "home":
 		case k == "server" && before.Servers[text(f["server"])] != nil:
 			changes = append(changes, "moved to "+before.Servers[text(f["server"])].Name)
 		default:

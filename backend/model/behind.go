@@ -107,37 +107,28 @@ func (m *Model) BehindOf(own []string) map[string][]string {
 	return out
 }
 
-// HomeAccess tells whether a person is part of home: all of it or the networks picked for them, and the
-// devices the server lets reach each other. Not someone held to a few home services.
-func (p *Person) HomeAccess() bool {
-	return p.Access == "both" || (p.Access == "lan" && len(p.Services) == 0)
-}
-
-// MeshGroup is whom a person's devices reach directly where the server keeps devices within circles: the
-// person's circle on that server, else the person's own devices.
+// MeshGroup is whom a person's devices reach directly where a server keeps each person's devices to
+// themselves ("own"): the person. A circle, where the settings still name one, decides nothing.
 func (m *Model) MeshGroup(p *Person) string {
-	if c := m.Circles[p.Circle]; c != nil && c.Server == p.Server {
-		return "c:" + c.ID
-	}
 	return "p:" + p.ID
 }
 
 // BehindReach is the networks behind other routers that a person's device reaches through the tunnel, in
-// the settings' order: those of the devices it reaches itself (everyone's on the server, or its circle's,
+// the settings' order: those of the devices it reaches itself (everyone's on the server, or its owner's own,
 // where their owners are part of home too). behind is the networks in effect (BehindOf); device is the
 // device's id, "" for a configuration that is nobody's yet.
 func (m *Model) BehindReach(p *Person, device string, behind map[string][]string) []string {
 	srv := m.Servers[p.Server]
-	if srv == nil || srv.Mesh == "off" || !p.HomeAccess() {
+	if srv == nil || srv.Mesh == "off" || !p.Permit().Member {
 		return nil
 	}
 	var out []string
 	for _, id := range m.deviceIDs {
 		q := m.People[m.Devices[id].Person]
-		if id == device || len(behind[id]) == 0 || q == nil || q.Server != p.Server || !q.HomeAccess() {
+		if id == device || len(behind[id]) == 0 || q == nil || q.Server != p.Server || !q.Permit().Member {
 			continue
 		}
-		if srv.Mesh == "circles" && m.MeshGroup(p) != m.MeshGroup(q) {
+		if srv.Mesh == "own" && m.MeshGroup(p) != m.MeshGroup(q) {
 			continue
 		}
 		out = append(out, behind[id]...)

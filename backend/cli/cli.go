@@ -356,7 +356,7 @@ func (e *Env) Main(argv []string) (code int) {
 	case cmd == "apply":
 		st := e.store()
 		migrate.Router{Store: st, NewCode: methods.NewCode, Uhttpd: "/etc/config/uhttpd", CGI: "/www/cgi-bin/dawnline-portal", Log: e.log(),
-			ReloadUhttpd: func() { e.Run("/etc/init.d/uhttpd", "reload") }}.Run()
+			DataDir: e.DataDir, RunDir: e.RunDir, ReloadUhttpd: func() { e.Run("/etc/init.d/uhttpd", "reload") }}.Run()
 		_, tool := os.Stat("/usr/bin/awg")
 		_, proto := os.Stat("/lib/netifd/proto/amneziawg.sh")
 		full := e.router().Apply(e.load, usage.Load(e.RunDir, e.DataDir, false), nil, tool == nil && proto == nil, awg.SystemCaps(e.DataDir))

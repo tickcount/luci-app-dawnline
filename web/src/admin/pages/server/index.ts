@@ -251,7 +251,18 @@ export class ServerPage implements Page<ServerData> {
           p.dns_mode,
           p.circle,
           // a router's networks and what its owner asked for are the Network section's rows
-          p.devices.map((d) => [d.id, d.disabled, d.handshake > 0, d.name, d.kind, d.lan_bypass, d.behind, d.ask, d.waiting, d.declined]),
+          p.devices.map((d) => [
+            d.id,
+            d.disabled,
+            d.handshake > 0,
+            d.name,
+            d.kind,
+            d.routes_listed,
+            d.behind,
+            d.ask,
+            d.waiting,
+            d.declined,
+          ]),
         ]),
       this.write,
     ]);
@@ -264,6 +275,10 @@ export class ServerPage implements Page<ServerData> {
     const srv = this.srv;
     const failed = stageChecks(this.checks ?? [], srv.id);
     const skew = this.st.now - Date.now() / 1000;
+    // what each device's configuration says of the server's settings, from the router's answer onto the devices:
+    // the ⟳N marks count with it (servers/rollout.ts inScope)
+    const feeds = this.ifs && this.ifs.server === srv.id ? this.ifs.feeds : null;
+    if (feeds) for (const p of this.st.people) if (p.server === srv.id) for (const d of p.devices) d.feeds = feeds[d.id] ?? [];
     return {
       st: this.st,
       srv,

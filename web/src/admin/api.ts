@@ -9,6 +9,7 @@ import type {
   Circle,
   ClientConfig,
   DayUsage,
+  Device,
   HealthCheck,
   LogEvent,
   MeshMode,
@@ -124,12 +125,11 @@ export interface Meter {
 
 /**
  * A device's own link values for device_update; left out = kept. Numbers go as text: '' = the server's, keep-alive
- * '0' = off. LAN Bypass: its own local network outside the tunnel (the device fetches its configuration again).
+ * '0' = off.
  */
 export interface DeviceLinkPatch {
   mtu?: string;
   keepalive?: string;
-  lan_bypass?: boolean;
 }
 
 export interface Backup {
@@ -374,7 +374,25 @@ export interface InterfacesData {
   devices: NetDevice[];
   /** People on this server with Home-only access (their AllowedIPs follow the home networks). */
   lan_only: number;
+  /** Who reaches what on this server, a row for each kind of permission its people have (the router's own reading). */
+  reach: ReachRow[];
+  /** By device: the settings of this server its configuration says (found by trying each; backend handout.Feeds). */
+  feeds: Record<string, NonNullable<Device['feeds']>>;
   nets_changed?: boolean;
+}
+
+/** One kind of permission on a server: how many people have it and what it comes to. */
+export interface ReachRow {
+  access: Person['access'];
+  people: number;
+  /** Their internet: through the tunnel straight out, like a home device, or their own connection. */
+  internet: 'direct' | 'home' | 'own';
+  /** What of home: every network, the networks picked for them, single addresses only; null: nothing. */
+  home: 'all' | 'some' | 'services' | null;
+  /** The router: all of it, on the picked networks' addresses, or its DNS and the portal alone. */
+  router: 'all' | 'some' | 'dns';
+  /** Their devices and the others': never, each person's own, everyone's with home access. */
+  each: 'no' | 'own' | 'yes';
 }
 
 /** "Check access": each rule on the way, in order; it stops at the first that fails. */
@@ -405,7 +423,7 @@ const logsClear = (f: LogFilter = {}) => logsClearRaw(f.person ?? '', f.device ?
 /** Fields for person_update; send strings ('' clears an optional value). */
 export type PersonPatch = Partial<
   Record<'name' | 'access' | 'device_limit' | 'expires' | 'quota_gb' | 'quota_period' | 'bonus_gb' | 'note' | 'dns_mode' | 'server', string>
-> & { paused?: boolean; services?: string[]; circle?: string; home_nets?: string[] };
+> & { paused?: boolean; services?: string[]; circle?: string; home_nets?: string[]; home?: 'all' | 'places' };
 
 const personUpdateRaw = rpc.declare<any>({
   object: 'dawnline',
@@ -426,12 +444,22 @@ const personUpdateRaw = rpc.declare<any>({
     'circle',
     'home_nets',
     'server',
+    'home',
   ],
 });
 
 async function personUpdate(id: string, patch: PersonPatch): Promise<{ person: Person }> {
   const keys = ['name', 'access', 'device_limit', 'expires', 'quota_gb', 'quota_period', 'bonus_gb', 'note', 'dns_mode'] as const;
-  const args: unknown[] = [id, ...keys.map((k) => patch[k]), patch.paused, patch.services, patch.circle, patch.home_nets, patch.server];
+  const args: unknown[] = [
+    id,
+    ...keys.map((k) => patch[k]),
+    patch.paused,
+    patch.services,
+    patch.circle,
+    patch.home_nets,
+    patch.server,
+    patch.home,
+  ];
   try {
     return settle(await personUpdateRaw(...args));
   } finally {
@@ -462,10 +490,10 @@ const status = async (_days: number): Promise<Status> => {
   throw new Error(_('Dawnline is starting on the router: this page fills in when it answers.'));
 };
 
-const deviceUpdateRaw = call<unknown>('device_update', ['id', 'name', 'disabled', 'mtu', 'keepalive', 'lan_bypass']);
+const deviceUpdateRaw = call<unknown>('device_update', ['id', 'name', 'disabled', 'mtu', 'keepalive']);
 /** Rename, turn off or on, or change how a device connects; what is undefined stays as it is. */
 const deviceUpdate = (id: string, name?: string, disabled?: boolean, link: DeviceLinkPatch = {}) =>
-  deviceUpdateRaw(id, name, disabled, link.mtu, link.keepalive, link.lan_bypass);
+  deviceUpdateRaw(id, name, disabled, link.mtu, link.keepalive);
 
 /** One line of the service log: tunnel and service starts, stops, watchdog repairs, errors. */
 export interface ServiceLogEntry {
@@ -525,7 +553,6 @@ export const api = {
     'device_mesh',
     'mesh',
   ]),
-  circleSet: call<{ id: string; circles: Circle[] }>('circle_set', ['id', 'server', 'name', 'color', 'members']),
   circleDelete: call<{ circles: Circle[] }>('circle_delete', ['id']),
   accessCheck: call<AccessCheck>('access_check', ['from', 'to']),
   homeHosts: call<{ hosts: HomeHost[]; mdns: boolean }>('home_hosts', ['id']),
@@ -574,9 +601,12 @@ export const api = {
   personRegen: call<{ link: string | null; removed: number }>('person_regen', ['id', 'remove']),
   personDelete: call<unknown>('person_delete', ['id']),
   personUsage: call<{ person: DayUsage[]; devices: Record<string, DayUsage[]> }>('person_usage', ['id', 'days']),
-  /** A new device; `lan_bypass` (true) keeps its own local network outside the tunnel. */
-  /** `networks`: what stands behind a new router, its own from the start. */
-  deviceCreate: call<{ id: string; config: ClientConfig }>('device_create', ['person', 'name', 'kind', 'lan_bypass', 'networks']),
+  /**
+   * A new device. How its configuration is made: `route` is what it sends into the tunnel (all of it, all but its
+   * own local network, the home alone: portal/flows/device-form.ts Route), written for the app of `target` (portal/setup.ts Target). `networks`: what stands behind a new
+   * router, its own from the start.
+   */
+  deviceCreate: call<{ id: string; config: ClientConfig }>('device_create', ['person', 'name', 'kind', 'route', 'target', 'networks']),
   /** The networks behind a router, all of them at once; the router applies everything (its routes move). */
   deviceNetworks: call<{ networks: string[] }>('device_networks', ['id', 'networks']),
   /**
@@ -588,8 +618,11 @@ export const api = {
   deviceConfig: call<ClientConfig>('device_config', ['id']),
   deviceUpdate,
   deviceDelete: call<unknown>('device_delete', ['id']),
-  /** New keys: the device is set up again; `kind` and `lan_bypass` (asked again) change with them when given. */
-  deviceRotate: call<ClientConfig>('device_rotate', ['id', 'kind', 'lan_bypass']),
+  /**
+   * New keys: the device is set up again; `kind` changes with them when given, and the new configuration is made
+   * with `route` (asked again) for the app of `target`.
+   */
+  deviceRotate: call<ClientConfig>('device_rotate', ['id', 'kind', 'route', 'target']),
   apply: call<unknown>('apply'),
   health: call<Health>('health'),
   healthFix: call<Health>('health_fix', ['id']),

@@ -11,6 +11,14 @@ import (
 	"github.com/tickcount/luci-app-dawnline/backend/uci"
 )
 
+// offered is how a fixture's device has its configuration made. The fixtures mark a device that asked for
+// LAN Bypass with the option older versions kept on the device itself, and the goldens' lists are the ones
+// the Apple app writes.
+func offered(c *uci.Config, id string) Offer {
+	v, _ := c.Section(id).Get("lan_bypass")
+	return Offer{Bypass: v == "1", Target: "apple"}
+}
+
 // Every device of testdata/conf.uci gets the configuration and the fingerprint ucode gives it
 // (scripts/ucode-golden.sh writes trace.json from dawnline.awg), from the home networks ucode found.
 func TestHeldToUcode(t *testing.T) {
@@ -54,7 +62,7 @@ func TestHeldToUcode(t *testing.T) {
 			t.Fatalf("%s: not in the Go model", id)
 		}
 		homes += len(want.Home)
-		got := ClientConfig(m, dev, want.Home)
+		got := ClientConfig(m, dev, want.Home, offered(c, id))
 		var plain any
 		if got != nil {
 			b, _ := json.Marshal(got)
@@ -65,7 +73,7 @@ func TestHeldToUcode(t *testing.T) {
 			w, _ := json.MarshalIndent(want.Config, "", " ")
 			t.Fatalf("%s: the configuration differs\nGo:    %s\nucode: %s", id, g, w)
 		}
-		fp := Fingerprint(m, dev, want.Home)
+		fp := Fingerprint(m, dev, want.Home, offered(c, id))
 		if (want.FP == nil) != (fp == "") || (want.FP != nil && *want.FP != fp) {
 			t.Fatalf("%s: fingerprint %q, ucode has %v", id, fp, want.FP)
 		}

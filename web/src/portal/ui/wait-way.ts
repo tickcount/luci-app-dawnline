@@ -38,13 +38,21 @@ function lines(st: WayState, d: Device): [string, string] {
       return [fmt(_('%s connected'), d.name), ''];
     case 'nodata':
       return [_('Handshake complete, but no data'), _('The router drops its traffic: the address does not match.')];
+    case 'oldkey':
+      // it does not connect: something on the device still tries with what it had (an old tunnel left on, or one that
+      // turns on by itself), whatever its owner sees there (the owner, 2026-12-02: «хотя я даже не подключен»)
+      return [
+        _('It tries to connect with its old settings'),
+        _('An old connection in its app is still on. Remove it there and add the new one.'),
+      ];
     case 'waiting':
       return [_('Waiting for the connection'), ''];
   }
 }
 
 /** The way's class in a state (setup.css). */
-const LOOK: Record<WayState, string> = { waiting: '', trying: 'trying', connected: 'done', nodata: 'nodata' };
+// Old settings look as a knock that gets nowhere does: it is one, with another cause.
+const LOOK: Record<WayState, string> = { waiting: '', trying: 'trying', connected: 'done', nodata: 'nodata', oldkey: 'trying' };
 
 export function waitWay(d: Device): Way {
   const line = h('b', {}, _('Waiting for the connection'));

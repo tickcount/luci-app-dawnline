@@ -64,6 +64,10 @@ export interface DemoDevice {
   stale: boolean;
   /** LAN Bypass (unset: off). */
   bypass?: boolean;
+  /** Set up to send the home alone into the tunnel. */
+  alone?: boolean;
+  /** It got new keys (Reconnect): until it connects with them, what it held before is still in its app. */
+  again?: boolean;
   /** A set-up state the visitor picked in the sheet (way-pick.ts), held until they pick another; none: as it comes. */
   way?: DemoWay;
   /** When it was picked: the knocks' or the handshake's time. */
@@ -186,9 +190,13 @@ function device(d: DemoDevice, t: number, st: Person['state']): Device {
     hostname: `${label(d.name)}.user.lan`,
     browser_key: false,
     config_stale: d.stale,
+    config_broken: false,
     // Handed out when it was set up: its first handshake, or never for one that never connected.
     config_issued: hs ? d.created : 0,
     lan_bypass: !!d.bypass,
+    routes_listed: !!d.bypass || !!d.alone,
+    ...(d.alone ? { route: 'home' as const } : {}),
+    ...(d.again && !hs ? { set_up_again: true } : {}),
     mtu: 0,
     keepalive: null,
     // The server's for its kind, as the router works it out (the portal never shows it).

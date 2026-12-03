@@ -26,6 +26,8 @@ const dev = (o: Partial<Device> = {}): Device =>
     config_stale: false,
     config_issued: 100,
     lan_bypass: false,
+    config_broken: false,
+    routes_listed: false,
     ...o,
   }) as Device;
 const person = (o: Partial<Person> = {}): Person =>
@@ -105,26 +107,30 @@ describe('a network typed', () => {
 
 describe('who fetches again when a router’s networks change', () => {
   const router = dev({ id: 'r1', kind: 'router' });
-  const owner = person({ id: 'boris', circle: 'fam', devices: [router, dev({ id: 'b2', lan_bypass: true })] });
+  const owner = person({ id: 'boris', circle: 'fam', devices: [router, dev({ id: 'b2', lan_bypass: true, routes_listed: true })] });
   const people = [
     owner,
     // sends everything into the tunnel: no word of any network in its configuration
     person({
       id: 'anna',
       circle: 'fam',
-      devices: [dev({ id: 'a1' }), dev({ id: 'a2', lan_bypass: true }), dev({ id: 'a3', lan_bypass: true, disabled: true })],
+      devices: [
+        dev({ id: 'a1' }),
+        dev({ id: 'a2', lan_bypass: true, routes_listed: true }),
+        dev({ id: 'a3', lan_bypass: true, routes_listed: true, disabled: true }),
+      ],
     }),
     person({ id: 'dima', access: 'lan', circle: 'work', devices: [dev({ id: 'd1' }), dev({ id: 'd2', config_issued: 0, handshake: 0 })] }),
     person({ id: 'eva', access: 'lan', services: ['nas'], devices: [dev({ id: 'e1' })] }),
-    person({ id: 'clara', access: 'internet', devices: [dev({ id: 'c1', lan_bypass: true })] }),
-    person({ id: 'far', server: 's2', devices: [dev({ id: 'f1', lan_bypass: true })] }),
+    person({ id: 'clara', access: 'internet', devices: [dev({ id: 'c1', lan_bypass: true, routes_listed: true })] }),
+    person({ id: 'far', server: 's2', devices: [dev({ id: 'f1', lan_bypass: true, routes_listed: true })] }),
   ];
-  const ids = (mesh: 'off' | 'all' | 'circles') => reachers(people, { id: 's1', mesh }, owner, router).map((x) => x.d.id);
+  const ids = (mesh: 'off' | 'all' | 'own') => reachers(people, { id: 's1', mesh }, owner, router).map((x) => x.d.id);
   it('everyone who is part of home, where everyone reaches everyone; never the router itself', () => {
     expect(ids('all')).toEqual(['b2', 'a2', 'd1', 'd2']);
   });
-  it('the circle, where devices are kept within circles', () => {
-    expect(ids('circles')).toEqual(['b2', 'a2']);
+  it('its owner’s own, where each person’s devices reach only each other: a circle the settings still name decides nothing', () => {
+    expect(ids('own')).toEqual(['b2']);
   });
   it('nobody while devices are kept apart, or when its owner is no part of home', () => {
     expect(ids('off')).toEqual([]);

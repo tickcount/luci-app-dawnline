@@ -9,11 +9,12 @@ import { h } from '../../portal/dom';
 import { go, head, openSheet, sub, type View } from '../../portal/ui/sheet';
 import { once } from '../../portal/ui/feedback';
 import { kindOf, kindTiles } from '../../portal/flows/device-form';
+import { routeOf, targetAgain, type Route } from '../../portal/setup';
 import { PICKS, pickOf, type KindPick } from '../../shared/format';
 import { fmt } from '../../shared/i18n';
 import { errorText, notify } from '../ui/toast';
 import { ic } from '../ui/icons';
-import { adminLan } from './device-form';
+import { adminRoute } from './device-form';
 import { setupView, type SetupCtx } from './setup';
 import { loadQr } from '../shell/qr';
 
@@ -30,20 +31,33 @@ export interface KeysCtx {
 function vNewKeys(c: KeysCtx): View {
   const d = c.device;
   let pick: KindPick = pickOf(d.kind);
-  let bypass = d.lan_bypass;
+  let route: Route = routeOf(d);
   const kinds = kindTiles(PICKS, (k) => (pick = k));
   kinds.set(pick);
-  const lan = adminLan(c.person, c.server, bypass, (on) => (bypass = on));
+  const lan = adminRoute(c.person, c.server, route, (r) => (route = r));
   const run = async () => {
     try {
       const kind = kindOf(pick, d.kind);
       const kit = loadQr().catch(() => undefined);
-      const cfg = await api.deviceRotate(d.id, kind, bypass);
+      // The admin's browser is never the device: what the device said of itself stays, else by what it is.
+      const cfg = await api.deviceRotate(d.id, kind, route, targetAgain(kind, d, 'unknown'));
       await kit;
       c.made?.();
       go(() =>
         setupView(
-          { person: c.person, device: { ...d, kind, lan_bypass: bypass, handshake: 0, online: false }, now: c.now, ...c.setup },
+          {
+            person: c.person,
+            device: {
+              ...d,
+              kind,
+              lan_bypass: route === 'local',
+              route: route === 'home' ? 'home' : undefined,
+              handshake: 0,
+              online: false,
+            },
+            now: c.now,
+            ...c.setup,
+          },
           cfg,
           'top',
         ),

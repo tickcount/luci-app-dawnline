@@ -9,6 +9,7 @@ import (
 
 	"github.com/tickcount/luci-app-dawnline/backend/files"
 	"github.com/tickcount/luci-app-dawnline/backend/hub"
+	"github.com/tickcount/luci-app-dawnline/backend/issued"
 	"github.com/tickcount/luci-app-dawnline/backend/model"
 	"github.com/tickcount/luci-app-dawnline/backend/usage"
 	"github.com/tickcount/luci-app-dawnline/backend/view"
@@ -206,30 +207,13 @@ func Complete(w *view.World, home func(srv *model.Server, p *model.Person) []str
 		return nil
 	}
 	w.Home = home
-	w.Issued = issued(dataDir + "/issued.json")
+	w.Issued = issued.Read(issued.File(dataDir))
 	files.ReadJSON(dataDir+"/reconnect.json", &w.Reconnect)
-	return w
-}
-
-// issued reads issued.json as dawnline.awg issued() does: an entry is { fp, ts }, or from before
-// timestamps were kept the fingerprint alone.
-func issued(path string) map[string]view.Issued {
-	var raw map[string]json.RawMessage
-	files.ReadJSON(path, &raw)
-	out := map[string]view.Issued{}
-	for id, v := range raw {
-		var fp string
-		var e view.Issued
-		if json.Unmarshal(v, &fp) == nil {
-			if fp != "" {
-				out[id] = view.Issued{FP: fp}
-			}
-		} else if json.Unmarshal(v, &e) == nil && e.FP != "" {
-			if e.TS < 0 {
-				e.TS = 0
-			}
-			out[id] = e
-		}
+	// when the router's public address last changed, as the minute's chores noted it
+	var notes struct {
+		WanAt float64 `json:"wan_at"`
 	}
-	return out
+	files.ReadJSON(dataDir+"/notes.json", &notes)
+	w.Moved = int64(notes.WanAt)
+	return w
 }

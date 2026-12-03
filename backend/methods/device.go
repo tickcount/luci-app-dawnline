@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -16,8 +17,10 @@ import (
 	"github.com/tickcount/luci-app-dawnline/backend/files"
 	"github.com/tickcount/luci-app-dawnline/backend/handout"
 	"github.com/tickcount/luci-app-dawnline/backend/ipnet"
+	"github.com/tickcount/luci-app-dawnline/backend/issued"
 	"github.com/tickcount/luci-app-dawnline/backend/journal"
 	"github.com/tickcount/luci-app-dawnline/backend/model"
+	"github.com/tickcount/luci-app-dawnline/backend/retired"
 	"github.com/tickcount/luci-app-dawnline/backend/uci"
 )
 
@@ -81,13 +84,13 @@ func (who Actor) own(m *model.Model, id string) (*model.Device, error) {
 }
 
 // deviceUpdate renames a device, turns it off or on, or changes how it connects (its own MTU and
-// keep-alive, "" the server's again; LAN Bypass): dawnline.devices update(), as the admin.
+// keep-alive, "" the server's again): dawnline.devices update(), as the admin.
 func deviceUpdate(d Deps, a map[string]any) (map[string]any, error) {
 	return DeviceUpdateAs(d, a, admin)
 }
 
 // DeviceUpdateAs is deviceUpdate for an actor: only the admin turns devices off or sets the MTU and
-// keep-alive; the portal may rename and switch LAN Bypass.
+// keep-alive; the portal may rename.
 func DeviceUpdateAs(d Deps, a map[string]any, who Actor) (map[string]any, error) {
 	id := text(a["id"])
 	name, renames := a["name"].(string)
@@ -169,18 +172,6 @@ func DeviceUpdateAs(d Deps, a map[string]any, who Actor) (map[string]any, error)
 				return err
 			}
 			put("keepalive", v, dev.Keepalive, shown)
-		}
-		if on, given := a["lan_bypass"].(bool); given {
-			one := 1
-			var v, old *int
-			shown := "off"
-			if on {
-				v, shown = &one, "on"
-			}
-			if dev.LanBypass {
-				old = &one
-			}
-			put("lan_bypass", v, old, shown)
 		}
 		return nil
 	}
@@ -420,11 +411,26 @@ func DeviceDeleteAs(d Deps, id, lang string, who Actor) (map[string]any, error) 
 	if err != nil {
 		return nil, err
 	}
+	retire(d, was, "")
 	logged(d, journal.Event{"type": "device_removed", "person": was.Person, "device": id, "detail": was.Name, "dname": was.Name, "dkind": was.Kind, "by": who.By})
 	if d.Told != nil {
 		d.Told()
 	}
 	return map[string]any{"warning": warning}, nil
+}
+
+// retire remembers the key a device stops connecting with (package retired): a device that still tries with
+// it is then told from a stranger. `now` is the device's id while it lives on with new keys, "" once it is
+// removed. The person's name is read as the settings have it now.
+func retire(d Deps, was model.Device, now string) {
+	if !awg.ValidKey(was.PublicKey) {
+		return
+	}
+	e := retired.Entry{Device: now, Name: was.Name, At: clock()}
+	if _, m, err := d.Store.Read(); err == nil && m.People[was.Person] != nil {
+		e.Person = m.People[was.Person].Name
+	}
+	retired.Add(d.RunDir, d.DataDir, was.PublicKey, e)
 }
 
 // Keys is a device's new keys.
@@ -483,39 +489,38 @@ func homeOf(d Deps, m *model.Model, dev *model.Device) []string {
 	return d.Home(srv, p)
 }
 
-// markIssued remembers that a device was just given its current configuration, and when
-// (dawnline.awg mark_issued): what it holds, as a fingerprint, in issued.json.
-func markIssued(d Deps, m *model.Model, id string) {
+// offerOf is how a device's configuration is made: as it was last made (issued.json), with what the call
+// says laid over it. `route` is the set-up's choice of what goes into the tunnel (handout.Routes: all of
+// it, all but the device's own local network, the home alone), `lan_bypass` the same choice as a page from
+// before the third one says it (on: all but the local network; off: all of it), `target` the system of the
+// app that takes it (handout.Targets; anything else: not known).
+func offerOf(d Deps, id string, a map[string]any) handout.Offer {
+	o := issued.Read(issued.File(d.DataDir))[id].Offer
+	if on, given := a["lan_bypass"].(bool); given {
+		o.Bypass, o.Home = on, false
+	}
+	if r, given := a["route"].(string); given && slices.Contains(handout.Routes, r) {
+		o = o.Routed(r)
+	}
+	if t, given := a["target"].(string); given {
+		o.Target = handout.TargetOf(t)
+	}
+	return o
+}
+
+// markIssued remembers that a device was just given its current configuration, when, and how it was made
+// (dawnline.awg mark_issued): what it holds, as fingerprints, in issued.json.
+func markIssued(d Deps, m *model.Model, id string, o handout.Offer) {
 	dev := m.Devices[id]
 	if dev == nil || dev.Waiting {
 		return
 	}
-	fp := handout.Fingerprint(m, dev, homeOf(d, m, dev))
+	fp := handout.Fingerprint(m, dev, homeOf(d, m, dev), o)
 	if fp == "" {
 		return
 	}
-	defer files.Lock(d.RunDir, "issued")()
-	path := d.DataDir + "/issued.json"
-	var raw map[string]json.RawMessage
-	files.ReadJSON(path, &raw)
-	all := map[string]any{}
-	for k, v := range raw {
-		if m.Devices[k] == nil {
-			continue
-		}
-		// an entry from before moments were kept is the fingerprint alone
-		var old string
-		if json.Unmarshal(v, &old) == nil {
-			if old != "" {
-				all[k] = map[string]any{"fp": old, "ts": 0}
-			}
-			continue
-		}
-		all[k] = v
-	}
-	all[id] = map[string]any{"fp": fp, "ts": clock()}
-	os.MkdirAll(d.DataDir, 0o700)
-	files.WriteJSON(path, all, 0o600)
+	e := issued.Entry{FP: fp, Wire: handout.Wire(m, dev), TS: float64(clock()), Offer: o}
+	issued.Change(d.RunDir, d.DataDir, func(k string) bool { return m.Devices[k] != nil }, func(all map[string]issued.Entry) { all[id] = e })
 }
 
 // markReconnect remembers that a device is set up again: handshakes up to now are its old configuration's.
@@ -534,14 +539,14 @@ func markReconnect(d Deps, m *model.Model, id string, late int64) {
 	files.WriteJSON(path, all, 0o600)
 }
 
-// configOf is a device's configuration as a method answers it.
-func configOf(d Deps, m *model.Model, id string) map[string]any {
+// configOf is a device's configuration, made as o says, as a method answers it.
+func configOf(d Deps, m *model.Model, id string, o handout.Offer) map[string]any {
 	dev := m.Devices[id]
 	// a router that waits for the admin's answer has none yet
 	if dev == nil || dev.Waiting {
 		return nil
 	}
-	cfg := handout.ClientConfig(m, dev, homeOf(d, m, dev))
+	cfg := handout.ClientConfig(m, dev, homeOf(d, m, dev), o)
 	if cfg == nil {
 		return nil
 	}
@@ -565,7 +570,6 @@ func DeviceCreateAs(d Deps, a map[string]any, who Actor) (map[string]any, error)
 	}
 	person, kind := text(a["person"]), text(a["kind"])
 	name := trimmed(a["name"])
-	bypass, _ := a["lan_bypass"].(bool)
 	id := ""
 	var nets []string
 	// waits: a router asked of the admin; asks: its networks are asked too, not its own yet
@@ -656,9 +660,6 @@ func DeviceCreateAs(d Deps, a map[string]any, who Actor) (map[string]any, error)
 		c.Set(id, "preshared_key", k.Preshared)
 		c.Set(id, "created", strconv.FormatInt(clock(), 10))
 		c.Set(id, "created_by", who.By)
-		if bypass {
-			c.Set(id, "lan_bypass", "1")
-		}
 		if waits {
 			c.Set(id, "waiting", "1")
 		}
@@ -710,16 +711,18 @@ func DeviceCreateAs(d Deps, a map[string]any, who Actor) (map[string]any, error)
 	if waits {
 		return map[string]any{"id": id, "config": nil, "waiting": true, "warning": warning}, nil
 	}
-	markIssued(d, m, id)
+	offer := offerOf(d, id, a)
+	markIssued(d, m, id, offer)
 	if d.Told != nil {
 		d.Told()
 	}
-	return map[string]any{"id": id, "config": configOf(d, m, id), "warning": warning}, nil
+	return map[string]any{"id": id, "config": configOf(d, m, id, offer), "warning": warning}, nil
 }
 
 // deviceRotate sets a device up from scratch (the admin's New keys): new keys, so the configuration it
 // holds stops working with the sync, and it counts as not set up until it connects with the new one. Its
-// kind and LAN Bypass change with the keys when given. It answers the new configuration.
+// kind changes with the keys when given, and the new configuration is made as the call says (LAN Bypass,
+// the app's system), else as the last one was. It answers the new configuration.
 func deviceRotate(d Deps, a map[string]any) (map[string]any, error) {
 	return DeviceRotateAs(d, a, admin)
 }
@@ -729,9 +732,10 @@ func deviceRotate(d Deps, a map[string]any) (map[string]any, error) {
 func DeviceRotateAs(d Deps, a map[string]any, who Actor) (map[string]any, error) {
 	id := text(a["id"])
 	kind := text(a["kind"])
-	bypass, bypassGiven := a["lan_bypass"].(bool)
 	var changed []string
 	person := ""
+	// had: the device as it was, with the key it stops connecting with
+	var had model.Device
 	// unrouted: the device was a router with networks behind it, which went with its kind
 	unrouted := false
 	put := func(fn func(c *uci.Config, m *model.Model) error) (any, error) {
@@ -797,21 +801,15 @@ func DeviceRotateAs(d Deps, a map[string]any, who Actor) (map[string]any, error)
 				}
 			}
 		}
-		if bypassGiven && bypass != dev.LanBypass {
-			if bypass {
-				c.Set(id, "lan_bypass", "1")
-				changed = append(changed, "lan_bypass=on")
-			} else {
-				c.Delete(id, "lan_bypass")
-				changed = append(changed, "lan_bypass=off")
-			}
-		}
 		k := newKeys()
 		if !awg.ValidKey(k.Public) || k.Private == "" {
 			return errors.New("Key generation failed.")
 		}
+		had = *dev
 		c.Set(id, "private_key", k.Private)
 		c.Set(id, "public_key", k.Public)
+		// new keys the router holds again, until the device connects with them
+		c.Delete(id, "key_forgotten")
 		if k.Preshared != "" {
 			c.Set(id, "preshared_key", k.Preshared)
 		}
@@ -824,8 +822,10 @@ func DeviceRotateAs(d Deps, a map[string]any, who Actor) (map[string]any, error)
 		logged(d, journal.Event{"type": "device_changed", "person": person, "device": id, "detail": strings.Join(changed, ", "), "by": who.By})
 	}
 	_, m, _ := d.Store.Read()
+	retire(d, had, id)
 	logged(d, journal.Event{"type": "device_keys", "person": person, "device": id, "detail": m.Devices[id].Name, "by": who.By})
-	markIssued(d, m, id)
+	offer := offerOf(d, id, a)
+	markIssued(d, m, id, offer)
 	// a deferred sync lets the old keys live a few seconds more
 	late := int64(0)
 	if who.Defer {
@@ -835,7 +835,7 @@ func DeviceRotateAs(d Deps, a map[string]any, who Actor) (map[string]any, error)
 	if d.Told != nil {
 		d.Told()
 	}
-	cfg := configOf(d, m, id)
+	cfg := configOf(d, m, id, offer)
 	if cfg != nil && warning != nil && warning != "" {
 		cfg["warning"] = warning
 	}

@@ -2,7 +2,7 @@
 // (the concept's vMove): the servers as option rows, then the question as the
 // next view of the same sheet: their devices that have connected stop until
 // they take their set-up again (the other server has its own address and
-// key), circles and home networks of the old server stay behind, a server
+// key), home networks of the old server stay behind, a server
 // that is off is said too. A person without devices, or without a server
 // yet, moves at once.
 
@@ -48,7 +48,7 @@ function vAsk(c: MoveCtx, s: Server): View {
         s.name,
       ),
       ' ',
-      _('Circles and home networks of the old server stay behind.'),
+      _('Home networks of the old server stay behind.'),
       s.enabled ? '' : ` ${fmt(_('%s is turned off: devices do not connect until it is on.'), s.name)}`,
     ],
     action: _('Move'),

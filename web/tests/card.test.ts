@@ -23,6 +23,8 @@ const dev = (o: Partial<Device> = {}): Device =>
     endpoint: '91.1.2.3:51820',
     config_stale: false,
     lan_bypass: false,
+    config_broken: false,
+    routes_listed: false,
     link: null,
     spark: [],
     month: [0, 0],

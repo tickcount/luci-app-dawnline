@@ -25,6 +25,13 @@ var Conf = map[string]string{
 const space = " \t\r\n\v\f"
 
 // uint is a whole number in digits up to top; ok false for anything else.
+// rekeyMost is the longest a device may wait before it asks for new keys. The kernel module drops a key 180
+// seconds old whatever RejectAfterTime says (amneziawg-linux-kernel-module send.c, receive.c: the constant
+// REJECT_AFTER_TIME, not the setting), so a device that rekeys later than that minus the time a handshake may
+// take (KeepaliveTimeout 10 + RekeyTimeout 5, WireGuard's own margin) sends into a key the server has let go
+// of, and stalls until its next handshake, every three minutes.
+const rekeyMost = 165
+
 func uint(s string, top int64) (int64, bool) {
 	if s == "" || len(s) > 10 {
 		return 0, false
@@ -167,6 +174,8 @@ func Unsafe(o map[string]string) []string {
 			errs = append(errs, Conf[k]+" must be a number or a range like 5-15, from 1 to 65535.")
 		} else if k == "reject_after_time" && hi > 180 {
 			errs = append(errs, "RejectAfterTime must be at most 180 seconds.")
+		} else if k == "rekey_after_time" && hi > rekeyMost {
+			errs = append(errs, "RekeyAfterTime must be at most 165 seconds.")
 		}
 	}
 	if given("content_padding_addition") {

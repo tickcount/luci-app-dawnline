@@ -22,6 +22,7 @@ import { monthOn, shortDay, type Act } from '../people/lines';
 import { otherNetAdvice } from '../people/diagnosis';
 import type { ActCtx } from '../people/ctx';
 import { showSetup } from './setup';
+import { newKeys } from './new-keys';
 import { addDevice } from './add-device';
 import { openInvite } from './invite';
 import { movePerson } from './move-person';
@@ -141,6 +142,16 @@ export async function runAct(a: Act, p: Person, c: ActCtx): Promise<void> {
         changed: () => void c.reload(),
       });
     case 'show':
+      // a key the router let go of: no set-up to show, new keys set it up anew
+      if (d?.key_forgotten)
+        return newKeys({
+          person: p,
+          device: d,
+          server: st.servers.find((s) => s.id === p.server),
+          now: c.now,
+          made: () => void c.reload(),
+          setup: { done: () => void c.reload() },
+        });
       if (d) await showSetup({ person: p, device: d, now: c.now, done: () => void c.reload() });
       void c.reload();
       return;

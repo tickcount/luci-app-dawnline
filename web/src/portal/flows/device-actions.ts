@@ -1,8 +1,9 @@
 // A device's own actions from its ⋯ menu: Reconnect (new keys, what it is and
-// LAN Bypass asked again, then the set-up of the new ones), LAN Bypass on or
-// off (the same keys, then the set-up of the updated configuration) and Remove
-// (Rename edits the name on the card: rename.ts). A question comes before what
-// cannot be undone; the action's button stays busy until the router answers.
+// LAN Bypass asked again, then the set-up of the new ones) and Remove (Rename
+// edits the name on the card: rename.ts). LAN Bypass is a choice of the
+// set-up, not a switch of the device: it is asked where a configuration is
+// made, here and in Add a device. A question comes before what cannot be
+// undone; the action's button stays busy until the router answers.
 
 import type { ClientConfig, Device } from '../../shared/types';
 import { pickOf, PICKS, type KindPick } from '../../shared/format';
@@ -10,13 +11,14 @@ import { fmt } from '../../shared/i18n';
 import { call } from '../api';
 import { h, ic } from '../dom';
 import { EASE_IN, play } from '../motion';
-import { repaint, setState, state, type State } from '../state';
+import { platform, repaint, setState, state, type State } from '../state';
 import { once, toast } from '../ui/feedback';
 import { glass, type Tone } from '../ui/glass';
 import { closeSheet, head, onClosed, openSheet, sub, type View } from '../ui/sheet';
-import { kindOf, kindTiles, lanSwitch } from './device-form';
+import { kindOf, kindTiles, routeRows } from './device-form';
 import { secureFirst } from './secure';
-import { continueSetup, openSetup } from './setup-view';
+import { routeOf, targetAgain, type Route } from '../setup';
+import { continueSetup } from './setup-view';
 
 /** A question before something that cannot be undone: the action's icon in its colour, what happens (on the left edge), Cancel and the action. */
 function ask(o: { icon: string; tone: Tone; title: string; text: string; action: string; cls: string; run: () => Promise<void> }): View {
@@ -64,16 +66,17 @@ function vReconnect(d: Device): View {
     (k) => st.kinds.some((x) => pickOf(x) === k) && (k !== 'router' || d.kind === 'router' || st.server.routers === 'free'),
   );
   let pick: KindPick = picks.includes(pickOf(d.kind)) ? pickOf(d.kind) : picks[0];
-  let bypass = d.lan_bypass;
+  let route: Route = routeOf(d);
   const kinds = kindTiles(picks, (k) => (pick = k));
   kinds.set(pick);
-  const lan = lanSwitch(bypass, st.server.home ?? [], (on) => (bypass = on));
+  const lan = routeRows(route, st.server.home ?? [], (r) => (route = r));
   const run = async () => {
     try {
       const r = await call<{ config: ClientConfig; state: State }>(`devices/${d.id}`, {
         action: 'reconnect',
         kind: kindOf(pick, d.kind),
-        lan_bypass: bypass,
+        route,
+        target: targetAgain(kindOf(pick, d.kind), d, platform(), here),
       });
       setState(r.state);
       repaint();
@@ -105,26 +108,6 @@ function vReconnect(d: Device): View {
     go,
   );
   return { el, label: title };
-}
-
-/**
- * LAN Bypass on or off from the ⋯ menu: the keys stay, the device needs its
- * updated configuration (its own local network in or out of the tunnel is in
- * there), so its set-up opens on it.
- */
-export async function toggleBypass(d: Device) {
-  if (secureFirst()) return;
-  const on = !d.lan_bypass;
-  try {
-    const r = await call<{ state: State }>(`devices/${d.id}`, { action: 'bypass', on });
-    setState(r.state);
-    repaint();
-    toast(on ? _('LAN Bypass is on: add the updated connection') : _('LAN Bypass is off: add the updated connection'));
-    const dev = r.state.person.devices.find((x) => x.id === d.id);
-    if (dev) await openSetup(dev);
-  } catch (er) {
-    toast((er as Error).message, true);
-  }
 }
 
 export function removeDevice(d: Device) {

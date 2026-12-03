@@ -134,12 +134,6 @@ export function deviceNameHelp(s: string, taken: string[] = [], good = ''): Help
   return nameHelp(s, taken, good);
 }
 
-/** A circle's name: like a name, up to 32 characters. */
-export function circleNameHelp(s: string, taken: string[] = []): Help {
-  if (chars(s) > 32) return { text: tooLong(32, s), bad: true };
-  return nameHelp(s, taken, _('Shown on the person cards.'));
-}
-
 const HOSTNAME = /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 

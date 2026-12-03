@@ -41,8 +41,8 @@ export interface CardsOpts {
   pickable: boolean;
   reset(): void;
   add(): void;
-  /** Narrow the list to the people a rollout waits on. */
-  waiting(): void;
+  /** Narrow the list to the people a rollout waits on (`on`), or show everyone again. */
+  waiting(on: boolean): void;
   acts: ActCtx;
 }
 
@@ -263,7 +263,7 @@ export class Cards {
       st.people.length,
       st.servers.map((v) => [v.id, v.name, v.enabled]),
     ]);
-    paintNotices(this.notices, st, { write: host.write, acts: this.o.acts, waiting: () => this.o.waiting() });
+    paintNotices(this.notices, st, { write: host.write, acts: this.o.acts, narrowed: !!r.need, waiting: (on) => this.o.waiting(on) });
     // nothing to say anew; or someone is picking cards or has the keyboard in them: they stay as they are
     if (key === this.layout || (quiet && (this.o.picking() || focusInside(this.groups)))) return;
     const first = !this.layout;

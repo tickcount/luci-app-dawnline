@@ -317,6 +317,11 @@ msgstr ""
 msgid "Address copied"
 msgstr ""
 
+#: web/src/portal/setup.ts
+msgctxt "step"
+msgid "Allow the download"
+msgstr ""
+
 #: backend/i18n/portal-messages.js
 msgid "AmneziaWG is not installed (%s): install it in Dawnline → Components."
 msgstr ""
@@ -325,12 +330,20 @@ msgstr ""
 msgid "AmneziaWG is not installed: install it in Dawnline → Components."
 msgstr ""
 
+#: web/src/portal/ui/wait-way.ts
+msgid "An old connection in its app is still on. Remove it there and add the new one."
+msgstr ""
+
 #: web/src/portal/flows/add.ts
 msgid "Android phone"
 msgstr ""
 
 #: web/src/portal/flows/add.ts
 msgid "Android tablet"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Another VPN may not hold there."
 msgstr ""
 
 #: web/src/portal/main.ts
@@ -358,6 +371,18 @@ msgstr ""
 msgid "At most %d people at once."
 msgstr ""
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "Auto on Wi-Fi"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Auto on a cable"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Auto on mobile data"
+msgstr ""
+
 #: web/src/shared/format.ts
 msgid "B"
 msgstr ""
@@ -380,10 +405,6 @@ msgstr ""
 
 #: web/src/portal/setup.ts
 msgid "Channel on"
-msgstr ""
-
-#: backend/i18n/portal-messages.js
-msgid "Circle %s: server %s does not exist."
 msgstr ""
 
 #: web/src/portal/flows/behind.ts
@@ -497,6 +518,11 @@ msgstr ""
 msgid "Copy the link"
 msgstr ""
 
+#: web/src/portal/flows/setup-parts.ts
+msgctxt "in a sentence"
+msgid "Copy the link"
+msgstr ""
+
 #: web/src/portal/ui/feedback.ts
 msgid "Copying is blocked here. Select the text and copy it by hand."
 msgstr ""
@@ -591,6 +617,11 @@ msgstr ""
 msgid "Device %s: person %s does not exist."
 msgstr ""
 
+#: web/src/portal/setup.ts
+msgctxt "macOS"
+msgid "Device Management"
+msgstr ""
+
 #: backend/i18n/portal-messages.js
 msgid "Device limit must be between 1 and 32."
 msgstr ""
@@ -675,6 +706,10 @@ msgstr ""
 msgid "Download the key"
 msgstr ""
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "Download the profile"
+msgstr ""
+
 #: web/src/portal/ui/bars.ts
 msgid "Downloaded"
 msgstr ""
@@ -704,11 +739,15 @@ msgid "Enter: save, Esc: cancel"
 msgstr ""
 
 #: web/src/portal/flows/device-form.ts
-msgid "Except %s: those addresses lead to the home network."
+msgid "Except %s: those addresses lead to this server’s network."
 msgstr ""
 
 #: backend/i18n/portal-messages.js
 msgid "Extra data must be a positive number of GB."
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "First remove the tunnel %s from the app: it takes no second one of that name."
 msgstr ""
 
 #: web/src/portal/flows/setup-parts.ts
@@ -721,6 +760,11 @@ msgstr ""
 
 #: web/src/shared/format.ts
 msgid "GB"
+msgstr ""
+
+#: web/src/portal/setup.ts
+msgctxt "macOS"
+msgid "General"
 msgstr ""
 
 #: web/src/portal/flows/setup-view.ts
@@ -816,7 +860,16 @@ msgid "Insert"
 msgstr ""
 
 #: web/src/portal/setup.ts
+msgctxt "iOS"
+msgid "Install"
+msgstr ""
+
+#: web/src/portal/setup.ts
 msgid "Install from"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Install the profile"
 msgstr ""
 
 #: backend/i18n/portal-messages.js
@@ -826,6 +879,10 @@ msgstr ""
 #: web/src/portal/page/access.ts
 #: web/src/shared/format.ts
 msgid "Internet"
+msgstr ""
+
+#: web/src/portal/flows/device-form.ts
+msgid "Internet through VPN"
 msgstr ""
 
 #: backend/i18n/portal-messages.js
@@ -858,6 +915,10 @@ msgstr ""
 
 #: web/src/shared/format.ts
 msgid "It shares addresses with a network here"
+msgstr ""
+
+#: web/src/portal/ui/wait-way.ts
+msgid "It tries to connect with its old settings"
 msgstr ""
 
 #: web/src/portal/flows/device-actions.ts
@@ -893,19 +954,6 @@ msgstr ""
 msgid "Key generation failed."
 msgstr ""
 
-#: web/src/portal/flows/device-form.ts
-#: web/src/portal/page/devices.ts
-msgid "LAN Bypass"
-msgstr ""
-
-#: web/src/portal/flows/device-actions.ts
-msgid "LAN Bypass is off: add the updated connection"
-msgstr ""
-
-#: web/src/portal/flows/device-actions.ts
-msgid "LAN Bypass is on: add the updated connection"
-msgstr ""
-
 #: web/src/portal/page/frame.ts
 msgid "Language"
 msgstr ""
@@ -927,6 +975,10 @@ msgstr ""
 
 #: web/src/portal/flows/add.ts
 msgid "Linux PC"
+msgstr ""
+
+#: web/src/portal/flows/device-form.ts
+msgid "Local network access"
 msgstr ""
 
 #: web/src/shared/format.ts
@@ -951,6 +1003,18 @@ msgstr ""
 
 #: web/src/portal/flows/add.ts
 msgid "Name"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Needs AmneziaWG %s or newer: older versions refuse this configuration."
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Needs V2RayTun %s or newer: older versions cannot look up the server’s name."
+msgstr ""
+
+#: web/src/portal/page/devices.ts
+msgid "Needs a new set-up"
 msgstr ""
 
 #: web/src/portal/ui/net-chips.ts
@@ -1055,6 +1119,10 @@ msgid "Nothing gets through until the limit is raised."
 msgstr ""
 
 #: web/src/portal/flows/setup-parts.ts
+msgid "Nothing happened? Open this page in Safari. %s"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
 msgid "Nothing opened? %s and add it in the app."
 msgstr ""
 
@@ -1070,16 +1138,12 @@ msgstr ""
 msgid "OR"
 msgstr ""
 
-#: web/src/portal/page/devices.ts
-msgid "Off"
+#: web/src/portal/flows/device-form.ts
+msgid "Off: the internet goes directly."
 msgstr ""
 
 #: web/src/portal/setup.ts
 msgid "Official release on GitHub"
-msgstr ""
-
-#: web/src/portal/page/devices.ts
-msgid "On"
 msgstr ""
 
 #: web/src/portal/page/notices.ts
@@ -1088,6 +1152,10 @@ msgstr ""
 
 #: web/src/portal/setup.ts
 msgid "On GitHub"
+msgstr ""
+
+#: web/src/portal/page/devices.ts
+msgid "On its old settings"
 msgstr ""
 
 #: web/src/portal/page/devices.ts
@@ -1117,6 +1185,11 @@ msgid "Open %s"
 msgstr ""
 
 #: web/src/portal/setup.ts
+msgctxt "step"
+msgid "Open %s once"
+msgstr ""
+
+#: web/src/portal/setup.ts
 msgid "Open a terminal in the folder with the file"
 msgstr ""
 
@@ -1135,6 +1208,11 @@ msgstr ""
 
 #: web/src/portal/flows/secure.ts
 msgid "Open securely"
+msgstr ""
+
+#: web/src/portal/setup.ts
+msgctxt "step"
+msgid "Open the downloaded file"
 msgstr ""
 
 #: web/src/portal/flows/secure.ts
@@ -1186,10 +1264,6 @@ msgid "Paused must be true or false."
 msgstr ""
 
 #: backend/i18n/portal-messages.js
-msgid "Person %s: circle %s does not exist."
-msgstr ""
-
-#: backend/i18n/portal-messages.js
 msgid "Person %s: has the same personal link as %s."
 msgstr ""
 
@@ -1225,6 +1299,11 @@ msgstr ""
 msgid "Port must be 1-65535."
 msgstr ""
 
+#: web/src/portal/setup.ts
+msgctxt "iOS"
+msgid "Profile Downloaded"
+msgstr ""
+
 #: web/src/shared/qr.ts
 msgid "QR code"
 msgstr ""
@@ -1258,6 +1337,10 @@ msgstr ""
 msgid "Remove %s?"
 msgstr ""
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "Remove the old tunnel %s from the app: the profile adds a new one."
+msgstr ""
+
 #: web/src/portal/page/devices.ts
 msgid "Rename"
 msgstr ""
@@ -1276,6 +1359,10 @@ msgstr ""
 
 #: web/src/portal/page/access.ts
 msgid "Resets on %s, in %s. Your month began with your first connection."
+msgstr ""
+
+#: web/src/portal/page/devices.ts
+msgid "Restart its VPN"
 msgstr ""
 
 #: web/src/portal/flows/rename.ts
@@ -1340,6 +1427,11 @@ msgstr ""
 msgid "Set up a server first."
 msgstr ""
 
+#: web/src/portal/setup.ts
+msgctxt "iOS"
+msgid "Settings"
+msgstr ""
+
 #: web/src/portal/page/devices.ts
 msgid "Settings changed"
 msgstr ""
@@ -1397,6 +1489,11 @@ msgstr ""
 #: web/src/portal/flows/setup-parts.ts
 msgctxt "step"
 msgid "Switch to %s mode and connect"
+msgstr ""
+
+#: web/src/portal/setup.ts
+msgctxt "macOS"
+msgid "System Settings"
 msgstr ""
 
 #: web/src/shared/format.ts
@@ -1505,6 +1602,14 @@ msgstr ""
 msgid "The router drops its traffic: the address does not match."
 msgstr ""
 
+#: web/src/portal/page/devices.ts
+msgid "The router’s address changed: the app on this device may still try the old one. Turn its VPN off and on."
+msgstr ""
+
+#: web/src/portal/page/devices.ts
+msgid "The server’s settings changed: this device connects again once it is set up anew."
+msgstr ""
+
 #: web/src/portal/flows/setup-parts.ts
 msgid "Then come back here and tap"
 msgstr ""
@@ -1519,6 +1624,10 @@ msgstr ""
 
 #: web/src/portal/page/devices.ts
 msgid "This device"
+msgstr ""
+
+#: web/src/portal/page/devices.ts
+msgid "This device tries to connect with the settings it had before: add the new ones in its app."
 msgstr ""
 
 #: backend/i18n/portal-messages.js
@@ -1541,8 +1650,28 @@ msgstr ""
 msgid "This router waits for an answer to its request: it has no configuration yet."
 msgstr ""
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "Through Settings, as a profile"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Through System Settings, as a profile"
+msgstr ""
+
 #: web/src/portal/page/access.ts
 msgid "Through the router"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "To have it turn on by itself, open this page in Safari. %s"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "To stop it turning on by itself: Settings › VPN › the tunnel › Connect On Demand."
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "To stop it turning on by itself: remove the profile in System Settings › General › Device Management."
 msgstr ""
 
 #: web/src/portal/page/access.ts
@@ -1562,6 +1691,18 @@ msgstr ""
 #: web/src/portal/flows/behind.ts
 #: web/src/portal/page/devices.ts
 msgid "Turned down"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Turns on when Wi-Fi is out of reach."
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Turns on when the Mac is on a wired network."
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "Turns on when the device joins a network."
 msgstr ""
 
 #: web/src/portal/flows/setup-view.ts
@@ -1618,10 +1759,6 @@ msgstr ""
 
 #: web/src/portal/flows/setup-parts.ts
 msgid "V2RayTun needs administrator rights for this mode: it offers to restart with them."
-msgstr ""
-
-#: web/src/portal/flows/setup-parts.ts
-msgid "V2RayTun reaches the server by its IP address, not its hostname: if the address changes, add the connection again."
 msgstr ""
 
 #: web/src/portal/setup.ts
@@ -1784,8 +1921,16 @@ msgid_plural "full in about %s days, %s"
 msgstr[0] ""
 msgstr[1] ""
 
+#: web/src/portal/flows/setup-parts.ts
+msgid "iOS will say the profile is not signed: it is made for this device alone."
+msgstr ""
+
 #: web/src/shared/format.ts
 msgid "just now"
+msgstr ""
+
+#: web/src/portal/flows/setup-parts.ts
+msgid "macOS will say the profile is not signed: it is made for this device alone."
 msgstr ""
 
 #: web/src/shared/format.ts

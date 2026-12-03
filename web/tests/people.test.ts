@@ -25,6 +25,8 @@ const dev = (o: Partial<Device> = {}): Device =>
     hostname: 'phone',
     config_stale: false,
     lan_bypass: false,
+    config_broken: false,
+    routes_listed: false,
     link: null,
     spark: [],
     month: [0, 0],
@@ -276,7 +278,12 @@ describe('picks', () => {
 
 describe('refetchCount', () => {
   const p = person({
-    devices: [dev({ id: 'a' }), dev({ id: 'b', lan_bypass: true }), dev({ id: 'c', handshake: 0 }), dev({ id: 'd', disabled: true })],
+    devices: [
+      dev({ id: 'a' }),
+      dev({ id: 'b', lan_bypass: true, routes_listed: true }),
+      dev({ id: 'c', handshake: 0 }),
+      dev({ id: 'd', disabled: true }),
+    ],
   });
   it('counts the devices that have connected whose configuration the change rewrites', () => {
     expect(refetchCount(p, { access: 'both' })).toBe(1);

@@ -36,6 +36,15 @@ export interface Act {
   gb?: number;
 }
 
+/**
+ * A device's set-up as an act: «Set-up · name», or for a device whose key the router let go of «New keys ·
+ * name» (the act's page sends it to New keys: there is no set-up to show for it).
+ */
+export const showAct = (d: Device): Act =>
+  d.key_forgotten
+    ? { id: 'show', device: d.id, label: fmt(_('New keys · %s'), d.name), icon: 'key' }
+    : { id: 'show', device: d.id, label: fmt(_('Set-up · %s'), d.name), icon: 'qr' };
+
 export interface Line {
   text: string;
   tone: Tone;
@@ -149,7 +158,7 @@ function brokenLine(d: Device): Line {
   // Trying with a current configuration: the network is in the way, not the set-up (diagnose() says the same).
   const act: Act | undefined =
     state === 'dropped' || (state === 'trying' && d.config_stale)
-      ? { id: 'show', device: d.id, label: fmt(_('Set-up · %s'), d.name), icon: 'qr' }
+      ? showAct(d)
       : state === 'trying'
         ? { id: 'tell', device: d.id, label: fmt(_('Advice · %s'), d.name), icon: 'copy' }
         : undefined;
@@ -178,16 +187,21 @@ export function personLine(p: Person, t: Today, portal = !!p.has_link): Line {
   const broken = p.devices.find((d) => d.link && !d.disabled);
   if (broken) return brokenLine(broken);
   const stale = p.devices.filter((d) => d.config_stale && d.handshake && !d.disabled);
-  if (stale.length)
-    // Not the admin's decision: the person fetches it. One device: its set-up at hand.
+  if (stale.length) {
+    // Not the admin's decision: the person fetches it. One device: its set-up at hand. Those whose configuration
+    // no longer connects are named first; the others still connect, by their older settings.
+    const cut = stale.filter((d) => d.config_broken);
+    const list = cut.length ? cut : stale;
+    const many = cut.length
+      ? plural(list.length, 'A new configuration is needed: %s device', 'A new configuration is needed: %s devices')
+      : plural(list.length, 'An older configuration: %s device', 'An older configuration: %s devices');
+    const one = cut.length ? fmt(_('%s: needs a new configuration'), list[0].name) : fmt(_('%s: has an older configuration'), list[0].name);
     return {
-      text:
-        stale.length > 1
-          ? plural(stale.length, 'A new configuration is needed: %s device', 'A new configuration is needed: %s devices')
-          : fmt(_('%s: needs a new configuration'), stale[0].name),
+      text: list.length > 1 ? many : one,
       tone: 'warn',
-      act: stale.length === 1 ? { id: 'show', device: stale[0].id, label: fmt(_('Set-up · %s'), stale[0].name), icon: 'qr' } : undefined,
+      act: list.length === 1 ? showAct(list[0]) : undefined,
     };
+  }
   if (p.online)
     return { text: p.online > 1 ? fmt(_('Online · %s'), plural(p.online, '%s device', '%s devices')) : _('Online'), tone: 'ok' };
   if (!p.last_seen) return { text: _('No connections yet'), tone: '' };

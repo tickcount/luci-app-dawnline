@@ -118,6 +118,10 @@ config device 'r5'
 	option address '10.78.0.2'
 	list behind_net '192.168.60.0/24'
 
+config device 'hphone'
+	option person 'hana'
+	option address '10.78.0.5'
+
 config device 'iphone'
 	option person 'ivan'
 	option address '10.78.0.3'
@@ -195,8 +199,10 @@ func TestWhoReachesWhatIsBehind(t *testing.T) {
 		// the internet alone, or a few home services: no part of home
 		{"clara", "r3", nil},
 		{"eva", "r4", nil},
-		// within circles: the circle's router, and nobody else's
-		{"ivan", "iphone", []string{"192.168.60.0/24"}},
+		// a server kept «in circles» keeps each person's devices to themselves: the owner's other device
+		// reaches the router's network, a circle mate's does not, and nobody else's does
+		{"hana", "hphone", []string{"192.168.60.0/24"}},
+		{"ivan", "iphone", nil},
 		{"kira", "kphone", nil},
 		{"hana", "r5", nil},
 	} {

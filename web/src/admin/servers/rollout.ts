@@ -1,9 +1,9 @@
-// A server's rollout of a new configuration, counted on the client: which
-// devices a server change makes fetch their configuration again (⟳N, by what
-// the change rewrites: awg.uc allowed_ips, core.uc client_dns, the device's own
-// MTU and keep-alive), how many of the devices that hold one have fetched the
-// current one (Device.config_issued and config_stale, view.uc), and the
-// admin's last change of the server (the service log). Pure: no DOM.
+// A server's rollout of a new configuration, counted on the page: how many
+// devices a server change makes fetch their configuration again (⟳N: which
+// settings a device's configuration says is the router's answer, see inScope),
+// how many of the devices that hold one have fetched the current one
+// (Device.config_issued and config_stale), and the admin's last change of the
+// server (the service log). Pure: no DOM.
 //
 // A device counts once it was given a configuration: config_issued, or for
 // one given out before the router kept the time, its stale mark or a
@@ -44,29 +44,17 @@ export function rollout(people: Person[], srv: string): { done: number; of: numb
 /** What a server change rewrites in devices' configurations. */
 export type Scope = 'all' | 'mtu' | 'keepalive' | 'dns' | 'routes' | 'home' | 'none';
 
-/** The devices of a person whose configuration a change of `scope` rewrites. */
-function inScope(scope: Scope, p: Person, d: Device): boolean {
-  switch (scope) {
-    case 'all':
-      return true;
-    // their own value wins over the server's
-    case 'mtu':
-      return !d.mtu;
-    case 'keepalive':
-      return d.keepalive == null;
-    // Home-only people ask the router's address (or their own DNS), never the server's list
-    case 'dns':
-      return p.access !== 'lan';
-    // the tunnel network or the router's address in their routes: Home only, or both with LAN Bypass
-    case 'routes':
-      return p.access === 'lan' || (p.access === 'both' && d.lan_bypass);
-    // the home networks in their routes: the same, unless their page picked networks of their own
-    case 'home':
-      return inScope('routes', p, d) && !p.home_nets?.length;
-    // the router's own side (where traffic leaves, which rule keeps circles): no configuration says it
-    case 'none':
-      return false;
-  }
+/**
+ * Whether a change of `scope` rewrites a device's configuration. Which of its server's settings a configuration
+ * says is the router's to tell: it finds out by trying each on the device (backend handout.Feeds, `feeds` in the
+ * interfaces answer, put on the devices by the server's page), so no rule about access, routes or a device's own
+ * values is kept here. Until the router has answered nothing is known, and nothing is counted.
+ */
+function inScope(scope: Scope, d: Device): boolean {
+  if (scope === 'all') return true;
+  // the router's own side (where traffic leaves, who reaches whose devices): no configuration says it
+  if (scope === 'none') return false;
+  return !!d.feeds?.includes(scope);
 }
 
 export interface Refetch {
@@ -87,9 +75,7 @@ export interface Refetch {
 export function refetchAny(people: Person[], srv: string, scopes: Scope[], also?: ReadonlySet<string>): Refetch {
   const ds = people
     .filter((p) => p.server === srv)
-    .flatMap((p) =>
-      p.devices.filter((d) => !d.disabled && (also?.has(d.id) || scopes.some((s) => inScope(s, p, d)))).map((d) => ({ p, d })),
-    );
+    .flatMap((p) => p.devices.filter((d) => !d.disabled && (also?.has(d.id) || scopes.some((s) => inScope(s, d)))).map((d) => ({ p, d })));
   const had = ds.filter(({ d }) => issued(d));
   return {
     n: had.length,
@@ -102,8 +88,13 @@ export function refetchAny(people: Person[], srv: string, scopes: Scope[], also?
 /** ⟳N: what a change of `scope` on this server means for its devices. */
 export const refetch = (people: Person[], srv: string, scope: Scope = 'all'): Refetch => refetchAny(people, srv, [scope]);
 
-/** Whether a change of who reaches whom rewrites routes: only going from apart to together or back (awg.uc allowed_ips). */
-export const meshRewrites = (from: Server['mesh'], to: Server['mesh']): boolean => (from === 'off') !== (to === 'off');
+/**
+ * Whether a change of who reaches whom rewrites routes: going from apart to together or back and, where routers
+ * have networks behind them (`behind`), between «their own» and «everyone» too, since a configuration that lists
+ * its networks names the ones behind the routers it reaches (backend model.BehindReach).
+ */
+export const meshRewrites = (from: Server['mesh'], to: Server['mesh'], behind = false): boolean =>
+  (from === 'off') !== (to === 'off') || (behind && from !== to);
 
 /**
  * The admin's newest change of this server's settings (a rename alone is not one a device fetches), from the service

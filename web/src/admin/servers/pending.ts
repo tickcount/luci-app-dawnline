@@ -41,7 +41,7 @@ const SCOPE: Record<ChangeKind, Scope> = {
   mtu: 'mtu',
   keepalive: 'keepalive',
   mesh: 'routes',
-  // between «everyone» and «in circles» nobody's routes change (rollout.ts meshRewrites)
+  // between «everyone» and «their own» nobody's routes change unless routers have networks behind them (rollout.ts meshRewrites)
   rule: 'none',
   home: 'home',
   route: 'none',

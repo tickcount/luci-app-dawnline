@@ -19,8 +19,8 @@
 				"name": "Device 0",
 				"person": "Junk both",
 				"server": "con",
-				"filename": "dawnline.conf",
-				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.10.0.16/32\nDNS = 10.10.0.1, fd00::53, 2606:4700::1111, 192.168.50.2\nMTU = 1280\nJc = 4\nJmin = 45\nJmax = 194\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = [2001:db8::7]:443\nPersistentKeepalive = 25\n",
+				"filename": "con.conf",
+				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.10.0.16/32\nDNS = 10.10.0.1, fd00::53, 2606:4700::1111, 192.168.50.2, lan\nMTU = 1280\nJc = 4\nJmin = 45\nJmax = 194\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = [2001:db8::7]:443\nPersistentKeepalive = 25\n",
 				"has_private_key": false,
 				"amnezia": {
 					"host": "2001:db8::7",
@@ -65,8 +65,8 @@
 				"name": "Device 1",
 				"person": "Junk both",
 				"server": "con",
-				"filename": "dawnline.conf",
-				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.10.0.17/32\nDNS = 10.10.0.1, fd00::53, 2606:4700::1111, 192.168.50.2\nMTU = 1380\nJc = 4\nJmin = 55\nJmax = 200\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 0.0.0.0/5, 8.0.0.0/7, 10.10.0.1/32, 11.0.0.0/8, 12.0.0.0/6, 16.0.0.0/4, 32.0.0.0/3, 64.0.0.0/3, 96.0.0.0/6, 100.0.0.0/10, 100.128.0.0/9, 101.0.0.0/8, 102.0.0.0/7, 104.0.0.0/5, 112.0.0.0/4, 128.0.0.0/3, 160.0.0.0/5, 168.0.0.0/8, 169.0.0.0/9, 169.128.0.0/10, 169.192.0.0/11, 169.224.0.0/12, 169.240.0.0/13, 169.248.0.0/14, 169.252.0.0/15, 169.255.0.0/16, 170.0.0.0/7, 172.0.0.0/12, 172.32.0.0/11, 172.64.0.0/10, 172.128.0.0/9, 173.0.0.0/8, 174.0.0.0/7, 176.0.0.0/4, 192.0.0.0/9, 192.128.0.0/11, 192.160.0.0/13, 192.168.50.0/24, 192.169.0.0/16, 192.170.0.0/15, 192.172.0.0/14, 192.176.0.0/12, 192.192.0.0/10, 193.0.0.0/8, 194.0.0.0/7, 196.0.0.0/6, 200.0.0.0/5, 208.0.0.0/4, ::/1, 8000::/2, c000::/3, e000::/4, f000::/5, f800::/6, fe00::/9, fec0::/10, fd00::53/128\nEndpoint = [2001:db8::7]:443\nPersistentKeepalive = 25\n",
+				"filename": "con.conf",
+				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.10.0.17/32\nDNS = 10.10.0.1, fd00::53, 2606:4700::1111, 192.168.50.2, lan\nMTU = 1380\nJc = 4\nJmin = 55\nJmax = 200\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 1.0.0.0/8, 2.0.0.0/8, 3.0.0.0/8, 4.0.0.0/6, 8.0.0.0/7, 10.10.0.1/32, 11.0.0.0/8, 12.0.0.0/6, 16.0.0.0/4, 32.0.0.0/3, 64.0.0.0/2, 128.0.0.0/3, 160.0.0.0/5, 168.0.0.0/6, 172.0.0.0/12, 172.32.0.0/11, 172.64.0.0/10, 172.128.0.0/9, 173.0.0.0/8, 174.0.0.0/7, 176.0.0.0/4, 192.0.0.0/9, 192.128.0.0/11, 192.160.0.0/13, 192.168.50.0/24, 192.169.0.0/16, 192.170.0.0/15, 192.172.0.0/14, 192.176.0.0/12, 192.192.0.0/10, 193.0.0.0/8, 194.0.0.0/7, 196.0.0.0/6, 200.0.0.0/5, 208.0.0.0/4, ::/0\nEndpoint = [2001:db8::7]:443\nPersistentKeepalive = 25\n",
 				"has_private_key": true,
 				"amnezia": {
 					"host": "2001:db8::7",
@@ -79,33 +79,20 @@
 						"192.168.50.2"
 					],
 					"allowed_ips": [
-						"0.0.0.0/5",
+						"1.0.0.0/8",
+						"2.0.0.0/8",
+						"3.0.0.0/8",
+						"4.0.0.0/6",
 						"8.0.0.0/7",
 						"10.10.0.1/32",
 						"11.0.0.0/8",
 						"12.0.0.0/6",
 						"16.0.0.0/4",
 						"32.0.0.0/3",
-						"64.0.0.0/3",
-						"96.0.0.0/6",
-						"100.0.0.0/10",
-						"100.128.0.0/9",
-						"101.0.0.0/8",
-						"102.0.0.0/7",
-						"104.0.0.0/5",
-						"112.0.0.0/4",
+						"64.0.0.0/2",
 						"128.0.0.0/3",
 						"160.0.0.0/5",
-						"168.0.0.0/8",
-						"169.0.0.0/9",
-						"169.128.0.0/10",
-						"169.192.0.0/11",
-						"169.224.0.0/12",
-						"169.240.0.0/13",
-						"169.248.0.0/14",
-						"169.252.0.0/15",
-						"169.255.0.0/16",
-						"170.0.0.0/7",
+						"168.0.0.0/6",
 						"172.0.0.0/12",
 						"172.32.0.0/11",
 						"172.64.0.0/10",
@@ -127,15 +114,7 @@
 						"196.0.0.0/6",
 						"200.0.0.0/5",
 						"208.0.0.0/4",
-						"::/1",
-						"8000::/2",
-						"c000::/3",
-						"e000::/4",
-						"f000::/5",
-						"f800::/6",
-						"fe00::/9",
-						"fec0::/10",
-						"fd00::53/128"
+						"::/0"
 					],
 					"client_ip": "10.10.0.17",
 					"client_priv_key": "cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=",
@@ -156,7 +135,7 @@
 					}
 				}
 			},
-			"fp": "41736131"
+			"fp": "b4470b53"
 		},
 		"d_j_both_2": {
 			"home": [
@@ -166,7 +145,7 @@
 				"name": "Device 2",
 				"person": "Junk both",
 				"server": "con",
-				"filename": "dawnline.conf",
+				"filename": "con.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.10.0.18/32\nDNS = 10.10.0.1, fd00::53, 2606:4700::1111, 192.168.50.2\nMTU = 1300\nJc = 3\nJmin = 56\nJmax = 186\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = [2001:db8::7]:443\n",
 				"has_private_key": false,
 				"amnezia": {
@@ -212,8 +191,8 @@
 				"name": "Device 0",
 				"person": "Junk home",
 				"server": "con",
-				"filename": "dawnline.conf",
-				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.10.0.19/32\nDNS = 10.10.0.1, 9.9.9.9\nMTU = 1280\nJc = 5\nJmin = 48\nJmax = 188\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nAllowedIPs = 10.10.0.1/32, 192.168.50.0/24\nEndpoint = [2001:db8::7]:443\nPersistentKeepalive = 25\n",
+				"filename": "con.conf",
+				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.10.0.19/32\nDNS = 10.10.0.1, 9.9.9.9, lan\nMTU = 1280\nJc = 5\nJmin = 48\nJmax = 188\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nAllowedIPs = 10.10.0.1/32, 192.168.50.0/24\nEndpoint = [2001:db8::7]:443\nPersistentKeepalive = 25\n",
 				"has_private_key": false,
 				"amnezia": {
 					"host": "2001:db8::7",
@@ -256,8 +235,8 @@
 				"name": "Device 1",
 				"person": "Junk home",
 				"server": "con",
-				"filename": "dawnline.conf",
-				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.10.0.20/32\nDNS = 10.10.0.1, 9.9.9.9\nMTU = 1380\nJc = 3\nJmin = 49\nJmax = 186\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 10.10.0.1/32, 192.168.50.0/24\nEndpoint = [2001:db8::7]:443\nPersistentKeepalive = 25\n",
+				"filename": "con.conf",
+				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.10.0.20/32\nDNS = 10.10.0.1, 9.9.9.9, lan\nMTU = 1380\nJc = 3\nJmin = 49\nJmax = 186\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 10.10.0.1/32, 192.168.50.0/24\nEndpoint = [2001:db8::7]:443\nPersistentKeepalive = 25\n",
 				"has_private_key": true,
 				"amnezia": {
 					"host": "2001:db8::7",
@@ -300,7 +279,7 @@
 				"name": "Device 2",
 				"person": "Junk home",
 				"server": "con",
-				"filename": "dawnline.conf",
+				"filename": "con.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.10.0.21/32\nDNS = 10.10.0.1, 9.9.9.9\nMTU = 1300\nJc = 3\nJmin = 54\nJmax = 200\nS1 = 15\nS2 = 68\nH1 = 1407\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = AuTb2wZ8C1032Ksn76nFgXzOJgT86OgEVbEE7ClpNy8=\nAllowedIPs = 10.10.0.1/32, 192.168.50.0/24\nEndpoint = [2001:db8::7]:443\n",
 				"has_private_key": false,
 				"amnezia": {
@@ -361,7 +340,7 @@
 				"name": "Device 0",
 				"person": "Max",
 				"server": "A very long server name indeed",
-				"filename": "A-very-long-ser.conf",
+				"filename": "A very long server name indeed.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 172.20.0.22/32\nDNS = 172.20.0.1\nMTU = 1280\nJc = 10\nJmin = 64\nJmax = 90\nS4 = 24\nH1 = 100-200\nH2 = 300-400\nH3 = 500-600\nH4 = 700-800\nI1 = <b 0x0102><r 16>\nHeaderProtectionKey = yvVKA41To0000000000000000000IUdcl4Zi0000000=\nRekeyAfterTime = 100-140\n\n[Peer]\nPublicKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = vpn.example.com:8443\nPersistentKeepalive = 30-40\n",
 				"has_private_key": false,
 				"amnezia": {
@@ -405,8 +384,8 @@
 				"name": "Device 1",
 				"person": "Max",
 				"server": "A very long server name indeed",
-				"filename": "A-very-long-ser.conf",
-				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 172.20.0.23/32\nDNS = 172.20.0.1\nMTU = 1420\nJc = 9\nJmin = 64\nJmax = 90\nS4 = 24\nH1 = 100-200\nH2 = 300-400\nH3 = 500-600\nH4 = 700-800\nI1 = <b 0x0102><r 16>\nHeaderProtectionKey = yvVKA41To0000000000000000000IUdcl4Zi0000000=\nRekeyAfterTime = 100-140\n\n[Peer]\nPublicKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 0.0.0.0/5, 8.0.0.0/7, 11.0.0.0/8, 12.0.0.0/6, 16.0.0.0/4, 32.0.0.0/3, 64.0.0.0/3, 96.0.0.0/6, 100.0.0.0/10, 100.128.0.0/9, 101.0.0.0/8, 102.0.0.0/7, 104.0.0.0/5, 112.0.0.0/4, 128.0.0.0/3, 160.0.0.0/5, 168.0.0.0/8, 169.0.0.0/9, 169.128.0.0/10, 169.192.0.0/11, 169.224.0.0/12, 169.240.0.0/13, 169.248.0.0/14, 169.252.0.0/15, 169.255.0.0/16, 170.0.0.0/7, 172.0.0.0/12, 172.20.0.1/32, 172.32.0.0/11, 172.64.0.0/10, 172.128.0.0/9, 173.0.0.0/8, 174.0.0.0/7, 176.0.0.0/4, 192.0.0.0/9, 192.128.0.0/11, 192.160.0.0/13, 192.169.0.0/16, 192.170.0.0/15, 192.172.0.0/14, 192.176.0.0/12, 192.192.0.0/10, 193.0.0.0/8, 194.0.0.0/7, 196.0.0.0/6, 200.0.0.0/5, 208.0.0.0/4, ::/1, 8000::/2, c000::/3, e000::/4, f000::/5, f800::/6, fe00::/9, fec0::/10\nEndpoint = vpn.example.com:8443\nPersistentKeepalive = 30-40\n",
+				"filename": "A very long server name indeed.conf",
+				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 172.20.0.23/32\nDNS = 172.20.0.1\nMTU = 1420\nJc = 9\nJmin = 64\nJmax = 90\nS4 = 24\nH1 = 100-200\nH2 = 300-400\nH3 = 500-600\nH4 = 700-800\nI1 = <b 0x0102><r 16>\nHeaderProtectionKey = yvVKA41To0000000000000000000IUdcl4Zi0000000=\nRekeyAfterTime = 100-140\n\n[Peer]\nPublicKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 1.0.0.0/8, 2.0.0.0/8, 3.0.0.0/8, 4.0.0.0/6, 8.0.0.0/7, 11.0.0.0/8, 12.0.0.0/6, 16.0.0.0/4, 32.0.0.0/3, 64.0.0.0/2, 128.0.0.0/3, 160.0.0.0/5, 168.0.0.0/6, 172.0.0.0/12, 172.20.0.1/32, 172.32.0.0/11, 172.64.0.0/10, 172.128.0.0/9, 173.0.0.0/8, 174.0.0.0/7, 176.0.0.0/4, 192.0.0.0/9, 192.128.0.0/11, 192.160.0.0/13, 192.169.0.0/16, 192.170.0.0/15, 192.172.0.0/14, 192.176.0.0/12, 192.192.0.0/10, 193.0.0.0/8, 194.0.0.0/7, 196.0.0.0/6, 200.0.0.0/5, 208.0.0.0/4, ::/0\nEndpoint = vpn.example.com:8443\nPersistentKeepalive = 30-40\n",
 				"has_private_key": true,
 				"amnezia": {
 					"host": "vpn.example.com",
@@ -416,32 +395,19 @@
 						"172.20.0.1"
 					],
 					"allowed_ips": [
-						"0.0.0.0/5",
+						"1.0.0.0/8",
+						"2.0.0.0/8",
+						"3.0.0.0/8",
+						"4.0.0.0/6",
 						"8.0.0.0/7",
 						"11.0.0.0/8",
 						"12.0.0.0/6",
 						"16.0.0.0/4",
 						"32.0.0.0/3",
-						"64.0.0.0/3",
-						"96.0.0.0/6",
-						"100.0.0.0/10",
-						"100.128.0.0/9",
-						"101.0.0.0/8",
-						"102.0.0.0/7",
-						"104.0.0.0/5",
-						"112.0.0.0/4",
+						"64.0.0.0/2",
 						"128.0.0.0/3",
 						"160.0.0.0/5",
-						"168.0.0.0/8",
-						"169.0.0.0/9",
-						"169.128.0.0/10",
-						"169.192.0.0/11",
-						"169.224.0.0/12",
-						"169.240.0.0/13",
-						"169.248.0.0/14",
-						"169.252.0.0/15",
-						"169.255.0.0/16",
-						"170.0.0.0/7",
+						"168.0.0.0/6",
 						"172.0.0.0/12",
 						"172.20.0.1/32",
 						"172.32.0.0/11",
@@ -463,14 +429,7 @@
 						"196.0.0.0/6",
 						"200.0.0.0/5",
 						"208.0.0.0/4",
-						"::/1",
-						"8000::/2",
-						"c000::/3",
-						"e000::/4",
-						"f000::/5",
-						"f800::/6",
-						"fe00::/9",
-						"fec0::/10"
+						"::/0"
 					],
 					"client_ip": "172.20.0.23",
 					"client_priv_key": "cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=",
@@ -493,7 +452,7 @@
 					}
 				}
 			},
-			"fp": "b6a6f114"
+			"fp": "e040f31e"
 		},
 		"d_m_net_2": {
 			"home": [
@@ -502,7 +461,7 @@
 				"name": "Device 2",
 				"person": "Max",
 				"server": "A very long server name indeed",
-				"filename": "A-very-long-ser.conf",
+				"filename": "A very long server name indeed.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 172.20.0.24/32\nDNS = 172.20.0.1\nMTU = 1300\nJc = 10\nJmin = 64\nJmax = 90\nS4 = 24\nH1 = 100-200\nH2 = 300-400\nH3 = 500-600\nH4 = 700-800\nI1 = <b 0x0102><r 16>\nHeaderProtectionKey = yvVKA41To0000000000000000000IUdcl4Zi0000000=\nRekeyAfterTime = 100-140\n\n[Peer]\nPublicKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = vpn.example.com:8443\n",
 				"has_private_key": false,
 				"amnezia": {
@@ -548,8 +507,8 @@
 				"name": "Device 0",
 				"person": "Both",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
-				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.7/32\nDNS = 10.9.0.1\nMTU = 1280\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
+				"filename": "Дом на море.conf",
+				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.7/32\nDNS = 10.9.0.1, lan\nMTU = 1280\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
 				"has_private_key": false,
 				"amnezia": {
 					"host": "vpn.example.com",
@@ -583,8 +542,8 @@
 				"name": "Device 1",
 				"person": "Both",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
-				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.9.0.8/32\nDNS = 10.9.0.1\nMTU = 1380\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 0.0.0.0/5, 8.0.0.0/7, 10.9.0.0/24, 10.20.4.0/22, 11.0.0.0/8, 12.0.0.0/6, 16.0.0.0/4, 32.0.0.0/3, 64.0.0.0/3, 96.0.0.0/6, 100.0.0.0/10, 100.128.0.0/9, 101.0.0.0/8, 102.0.0.0/7, 104.0.0.0/5, 112.0.0.0/4, 128.0.0.0/3, 160.0.0.0/5, 168.0.0.0/8, 169.0.0.0/9, 169.128.0.0/10, 169.192.0.0/11, 169.224.0.0/12, 169.240.0.0/13, 169.248.0.0/14, 169.252.0.0/15, 169.255.0.0/16, 170.0.0.0/7, 172.0.0.0/12, 172.32.0.0/11, 172.64.0.0/10, 172.128.0.0/9, 173.0.0.0/8, 174.0.0.0/7, 176.0.0.0/4, 192.0.0.0/9, 192.128.0.0/11, 192.160.0.0/13, 192.168.50.0/24, 192.169.0.0/16, 192.170.0.0/15, 192.172.0.0/14, 192.176.0.0/12, 192.192.0.0/10, 193.0.0.0/8, 194.0.0.0/7, 196.0.0.0/6, 200.0.0.0/5, 208.0.0.0/4, ::/1, 8000::/2, c000::/3, e000::/4, f000::/5, f800::/6, fe00::/9, fec0::/10\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
+				"filename": "Дом на море.conf",
+				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.9.0.8/32\nDNS = 10.9.0.1, lan\nMTU = 1380\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 1.0.0.0/8, 2.0.0.0/8, 3.0.0.0/8, 4.0.0.0/6, 8.0.0.0/7, 10.9.0.0/24, 10.20.4.0/22, 11.0.0.0/8, 12.0.0.0/6, 16.0.0.0/4, 32.0.0.0/3, 64.0.0.0/2, 128.0.0.0/3, 160.0.0.0/5, 168.0.0.0/6, 172.0.0.0/12, 172.32.0.0/11, 172.64.0.0/10, 172.128.0.0/9, 173.0.0.0/8, 174.0.0.0/7, 176.0.0.0/4, 192.0.0.0/9, 192.128.0.0/11, 192.160.0.0/13, 192.168.50.0/24, 192.169.0.0/16, 192.170.0.0/15, 192.172.0.0/14, 192.176.0.0/12, 192.192.0.0/10, 193.0.0.0/8, 194.0.0.0/7, 196.0.0.0/6, 200.0.0.0/5, 208.0.0.0/4, ::/0\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
 				"has_private_key": true,
 				"amnezia": {
 					"host": "vpn.example.com",
@@ -594,7 +553,10 @@
 						"10.9.0.1"
 					],
 					"allowed_ips": [
-						"0.0.0.0/5",
+						"1.0.0.0/8",
+						"2.0.0.0/8",
+						"3.0.0.0/8",
+						"4.0.0.0/6",
 						"8.0.0.0/7",
 						"10.9.0.0/24",
 						"10.20.4.0/22",
@@ -602,26 +564,10 @@
 						"12.0.0.0/6",
 						"16.0.0.0/4",
 						"32.0.0.0/3",
-						"64.0.0.0/3",
-						"96.0.0.0/6",
-						"100.0.0.0/10",
-						"100.128.0.0/9",
-						"101.0.0.0/8",
-						"102.0.0.0/7",
-						"104.0.0.0/5",
-						"112.0.0.0/4",
+						"64.0.0.0/2",
 						"128.0.0.0/3",
 						"160.0.0.0/5",
-						"168.0.0.0/8",
-						"169.0.0.0/9",
-						"169.128.0.0/10",
-						"169.192.0.0/11",
-						"169.224.0.0/12",
-						"169.240.0.0/13",
-						"169.248.0.0/14",
-						"169.252.0.0/15",
-						"169.255.0.0/16",
-						"170.0.0.0/7",
+						"168.0.0.0/6",
 						"172.0.0.0/12",
 						"172.32.0.0/11",
 						"172.64.0.0/10",
@@ -643,14 +589,7 @@
 						"196.0.0.0/6",
 						"200.0.0.0/5",
 						"208.0.0.0/4",
-						"::/1",
-						"8000::/2",
-						"c000::/3",
-						"e000::/4",
-						"f000::/5",
-						"f800::/6",
-						"fe00::/9",
-						"fec0::/10"
+						"::/0"
 					],
 					"client_ip": "10.9.0.8",
 					"client_priv_key": "cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=",
@@ -662,7 +601,7 @@
 					}
 				}
 			},
-			"fp": "fc08cab6"
+			"fp": "43982d92"
 		},
 		"d_p_both_2": {
 			"home": [
@@ -673,7 +612,7 @@
 				"name": "Device 2",
 				"person": "Both",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
+				"filename": "Дом на море.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.9/32\nDNS = 10.9.0.1\nMTU = 1300\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = vpn.example.com:51820\n",
 				"has_private_key": false,
 				"amnezia": {
@@ -708,7 +647,7 @@
 				"name": "Device 0",
 				"person": "Home",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
+				"filename": "Дом на море.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.10/32\nMTU = 1280\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 10.9.0.0/24, 10.20.4.0/22, 192.168.50.0/24\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
 				"has_private_key": false,
 				"amnezia": {
@@ -743,7 +682,7 @@
 				"name": "Device 1",
 				"person": "Home",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
+				"filename": "Дом на море.conf",
 				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.9.0.11/32\nMTU = 1380\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 10.9.0.0/24, 10.20.4.0/22, 192.168.50.0/24\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
 				"has_private_key": true,
 				"amnezia": {
@@ -778,7 +717,7 @@
 				"name": "Device 2",
 				"person": "Home",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
+				"filename": "Дом на море.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.12/32\nMTU = 1300\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 10.9.0.0/24, 10.20.4.0/22, 192.168.50.0/24\nEndpoint = vpn.example.com:51820\n",
 				"has_private_key": false,
 				"amnezia": {
@@ -813,8 +752,8 @@
 				"name": "Device 0",
 				"person": "Home names",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
-				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.13/32\nDNS = 10.9.0.1, 9.9.9.9\nMTU = 1280\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 10.9.0.0/24, 10.20.4.0/22, 192.168.50.0/24\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
+				"filename": "Дом на море.conf",
+				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.13/32\nDNS = 10.9.0.1, 9.9.9.9, lan\nMTU = 1280\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 10.9.0.0/24, 10.20.4.0/22, 192.168.50.0/24\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
 				"has_private_key": false,
 				"amnezia": {
 					"host": "vpn.example.com",
@@ -850,8 +789,8 @@
 				"name": "Device 1",
 				"person": "Home names",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
-				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.9.0.14/32\nDNS = 10.9.0.1, 9.9.9.9\nMTU = 1380\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 10.9.0.0/24, 10.20.4.0/22, 192.168.50.0/24\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
+				"filename": "Дом на море.conf",
+				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.9.0.14/32\nDNS = 10.9.0.1, 9.9.9.9, lan\nMTU = 1380\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 10.9.0.0/24, 10.20.4.0/22, 192.168.50.0/24\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
 				"has_private_key": true,
 				"amnezia": {
 					"host": "vpn.example.com",
@@ -887,7 +826,7 @@
 				"name": "Device 2",
 				"person": "Home names",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
+				"filename": "Дом на море.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.15/32\nDNS = 10.9.0.1, 9.9.9.9\nMTU = 1300\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 10.9.0.0/24, 10.20.4.0/22, 192.168.50.0/24\nEndpoint = vpn.example.com:51820\n",
 				"has_private_key": false,
 				"amnezia": {
@@ -924,7 +863,7 @@
 				"name": "Device 0",
 				"person": "Internet",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
+				"filename": "Дом на море.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.4/32\nDNS = 10.9.0.1\nMTU = 1280\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
 				"has_private_key": false,
 				"amnezia": {
@@ -959,8 +898,8 @@
 				"name": "Device 1",
 				"person": "Internet",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
-				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.9.0.5/32\nDNS = 10.9.0.1\nMTU = 1380\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 0.0.0.0/5, 8.0.0.0/7, 10.9.0.1/32, 11.0.0.0/8, 12.0.0.0/6, 16.0.0.0/4, 32.0.0.0/3, 64.0.0.0/3, 96.0.0.0/6, 100.0.0.0/10, 100.128.0.0/9, 101.0.0.0/8, 102.0.0.0/7, 104.0.0.0/5, 112.0.0.0/4, 128.0.0.0/3, 160.0.0.0/5, 168.0.0.0/8, 169.0.0.0/9, 169.128.0.0/10, 169.192.0.0/11, 169.224.0.0/12, 169.240.0.0/13, 169.248.0.0/14, 169.252.0.0/15, 169.255.0.0/16, 170.0.0.0/7, 172.0.0.0/12, 172.32.0.0/11, 172.64.0.0/10, 172.128.0.0/9, 173.0.0.0/8, 174.0.0.0/7, 176.0.0.0/4, 192.0.0.0/9, 192.128.0.0/11, 192.160.0.0/13, 192.169.0.0/16, 192.170.0.0/15, 192.172.0.0/14, 192.176.0.0/12, 192.192.0.0/10, 193.0.0.0/8, 194.0.0.0/7, 196.0.0.0/6, 200.0.0.0/5, 208.0.0.0/4, ::/1, 8000::/2, c000::/3, e000::/4, f000::/5, f800::/6, fe00::/9, fec0::/10\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
+				"filename": "Дом на море.conf",
+				"conf": "[Interface]\nPrivateKey = cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=\nAddress = 10.9.0.5/32\nDNS = 10.9.0.1\nMTU = 1380\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nPresharedKey = cHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHNrcHM=\nAllowedIPs = 1.0.0.0/8, 2.0.0.0/8, 3.0.0.0/8, 4.0.0.0/6, 8.0.0.0/7, 10.9.0.1/32, 11.0.0.0/8, 12.0.0.0/6, 16.0.0.0/4, 32.0.0.0/3, 64.0.0.0/2, 128.0.0.0/3, 160.0.0.0/5, 168.0.0.0/6, 172.0.0.0/12, 172.32.0.0/11, 172.64.0.0/10, 172.128.0.0/9, 173.0.0.0/8, 174.0.0.0/7, 176.0.0.0/4, 192.0.0.0/9, 192.128.0.0/11, 192.160.0.0/13, 192.169.0.0/16, 192.170.0.0/15, 192.172.0.0/14, 192.176.0.0/12, 192.192.0.0/10, 193.0.0.0/8, 194.0.0.0/7, 196.0.0.0/6, 200.0.0.0/5, 208.0.0.0/4, ::/0\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n",
 				"has_private_key": true,
 				"amnezia": {
 					"host": "vpn.example.com",
@@ -970,33 +909,20 @@
 						"10.9.0.1"
 					],
 					"allowed_ips": [
-						"0.0.0.0/5",
+						"1.0.0.0/8",
+						"2.0.0.0/8",
+						"3.0.0.0/8",
+						"4.0.0.0/6",
 						"8.0.0.0/7",
 						"10.9.0.1/32",
 						"11.0.0.0/8",
 						"12.0.0.0/6",
 						"16.0.0.0/4",
 						"32.0.0.0/3",
-						"64.0.0.0/3",
-						"96.0.0.0/6",
-						"100.0.0.0/10",
-						"100.128.0.0/9",
-						"101.0.0.0/8",
-						"102.0.0.0/7",
-						"104.0.0.0/5",
-						"112.0.0.0/4",
+						"64.0.0.0/2",
 						"128.0.0.0/3",
 						"160.0.0.0/5",
-						"168.0.0.0/8",
-						"169.0.0.0/9",
-						"169.128.0.0/10",
-						"169.192.0.0/11",
-						"169.224.0.0/12",
-						"169.240.0.0/13",
-						"169.248.0.0/14",
-						"169.252.0.0/15",
-						"169.255.0.0/16",
-						"170.0.0.0/7",
+						"168.0.0.0/6",
 						"172.0.0.0/12",
 						"172.32.0.0/11",
 						"172.64.0.0/10",
@@ -1017,14 +943,7 @@
 						"196.0.0.0/6",
 						"200.0.0.0/5",
 						"208.0.0.0/4",
-						"::/1",
-						"8000::/2",
-						"c000::/3",
-						"e000::/4",
-						"f000::/5",
-						"f800::/6",
-						"fe00::/9",
-						"fec0::/10"
+						"::/0"
 					],
 					"client_ip": "10.9.0.5",
 					"client_priv_key": "cHJpdmF0ZXByaXZhdGVwcml2YXRlcHJpdmF0ZXByaXY=",
@@ -1036,7 +955,7 @@
 					}
 				}
 			},
-			"fp": "e45e89f4"
+			"fp": "c45b5b0a"
 		},
 		"d_p_net_2": {
 			"home": [
@@ -1047,7 +966,7 @@
 				"name": "Device 2",
 				"person": "Internet",
 				"server": "Дом на море",
-				"filename": "dom-na-more.conf",
+				"filename": "Дом на море.conf",
 				"conf": "[Interface]\nPrivateKey = <private key stays on your device>\nAddress = 10.9.0.6/32\nDNS = 10.9.0.1\nMTU = 1300\n\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = vpn.example.com:51820\n",
 				"has_private_key": false,
 				"amnezia": {

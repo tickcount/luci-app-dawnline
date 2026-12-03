@@ -6,13 +6,18 @@
 
 import type { ClientConfig, Device } from '../../shared/types';
 import { fill, fmt } from '../../shared/i18n';
+import { lang } from '../i18n';
 import { h, ic, type Kid } from '../dom';
 import { EASE_IN, EASE_OUT, POP, SMOOTH, play } from '../motion';
 import {
   APP_NAME,
   appName,
+  V2R_NAMES_SINCE,
   importPath,
   importSteps,
+  oldTunnel,
+  profileSteps,
+  profileUrl,
   keyFileName,
   keyIntent,
   opensKeyLinks,
@@ -23,6 +28,7 @@ import {
   v2rTunnelMode,
   storeFor,
   type AppId,
+  type Auto,
   type Platform,
   type Store,
 } from '../setup';
@@ -31,6 +37,8 @@ import { copy, download, sendFile, shareFile } from '../ui/feedback';
 import { glass } from '../ui/glass';
 import { menuLine, morphText, setText } from '../ui/morph';
 import { hint } from '../ui/sheet';
+import { swRow } from '../ui/swrow';
+import { base } from '../state';
 
 export const APP_ICON: Record<AppId, string> = { vpn: 'amnezia', awg: 'amneziawg', v2r: 'v2raytun', wg: 'wireguard' };
 
@@ -59,8 +67,15 @@ export interface SetupCtx {
   key: string;
   /** The connection as V2RayTun's awg:// link (shared/awglink.ts). */
   link: string;
-  /** The link names the server by an IP in place of its name (false: the address is an IP already, or did not resolve). */
-  byIp: boolean;
+  /** The link names the server by a name V2RayTun's Android app looks up only in its newer versions (setup.ts v2rNeedsNew). */
+  v2rNew: boolean;
+  /**
+   * The page runs from the Home Screen: the link to this device's set-up, for Safari, should the profile not
+   * open from here (nobody tried it on every iOS); null in a browser.
+   */
+  safariLink: string | null;
+  /** The AmneziaWG this configuration needs ("3.1"), or null where any takes it (setup.ts awgNeeds). */
+  awgNew: string | null;
   /** The disguise is off and this is no router: AmneziaWG's choice is WireGuard's too (setup.ts appName). */
   wgToo: boolean;
   /** The platform this page is open on. */
@@ -70,6 +85,10 @@ export interface SetupCtx {
   app(): AppId;
   /** The page is open on the device being set up. */
   same(): boolean;
+  /** The device was set up before: its app still holds the tunnel this one would be named as (setup.ts oldTunnel). */
+  again: boolean;
+  /** Where the tunnel is to turn on by itself, as the two switches of step 2 stand (null: they are not offered here). */
+  auto(): Auto | null;
 }
 
 /**
@@ -77,18 +96,19 @@ export interface SetupCtx {
  * mark (a store page, in a new tab). `primary`: the one thing to tap in step 2.
  */
 function badge(
-  st: { href?: string; top: string; main: string; mark: string; onclick?: (ev: Event) => void },
+  st: { href?: string; top: string; main: string; mark: string; onclick?: (ev: Event) => void; here?: boolean },
   primary = false,
 ): HTMLElement {
   const inner = [
     h('span', { class: 'b-ic' }, ic(st.mark)),
     h('span', { class: 'b-t' }, h('span', { class: 'b-top' }, st.top), h('span', { class: 'b-main' }, st.main)),
-    ic(st.onclick || opensApp(st.href) ? 'chevron' : 'open'),
+    ic(st.onclick || st.here || opensApp(st.href) ? 'chevron' : 'open'),
   ];
   const cls = `badge${primary ? ' primary' : ''}`;
   if (st.onclick) return h('button', { type: 'button', class: cls, onclick: st.onclick }, inner);
-  // A key opens the app in place: no new tab.
-  return h('a', { class: cls, href: st.href, target: opensApp(st.href) ? null : '_blank', rel: 'noopener noreferrer' }, inner);
+  // A key opens the app in place, a profile is handed to Settings from this very tab: no new tab.
+  const app = st.here || opensApp(st.href);
+  return h('a', { class: cls, href: st.href, target: app ? null : '_blank', rel: 'noopener noreferrer' }, inner);
 }
 
 /** A link that opens an app (a vpn:// key, or the intent that carries one), not a page. */
@@ -126,8 +146,10 @@ const howto = (steps: [string, string][]) =>
 const linkBtn = (label: string, run: (ev: Event) => void) => h('button', { type: 'button', onclick: run }, label);
 
 /** V2RayTun has the server by its IP, not its name: once the router's address changes, the connection goes stale. The IP itself stays off the page. */
-const byIpWords = () =>
-  _('V2RayTun reaches the server by its IP address, not its hostname: if the address changes, add the connection again.');
+/** An older AmneziaWG refuses the whole file for a value it does not know, and says no version: the page does. */
+const awgNewWords = (v: string) => fmt(_('Needs AmneziaWG %s or newer: older versions refuse this configuration.'), v);
+
+const v2rNewWords = () => fmt(_('Needs V2RayTun %s or newer: older versions cannot look up the server’s name.'), V2R_NAMES_SINCE);
 
 /** V2RayTun takes the connection as a link from the clipboard: copied, then "+ › Import config from Clipboard". */
 function v2rKids(c: SetupCtx): Kid[] {
@@ -152,9 +174,64 @@ function v2rKids(c: SetupCtx): Kid[] {
       win ? [fmt(_('Switch to %s mode and connect', 'step'), v2rTunnelMode()), ''] : [_('Connect', 'step'), ''],
     ]),
     win ? hint(_('V2RayTun needs administrator rights for this mode: it offers to restart with them.')) : null,
-    c.byIp ? hint(byIpWords()) : null,
+    c.v2rNew ? hint(v2rNewWords()) : null,
   ];
 }
+
+export interface AutoRows {
+  el: HTMLElement;
+  /** As the two switches stand. */
+  get(): Auto;
+}
+
+/**
+ * Where the tunnel turns on by itself, asked one network at a time: on Wi-Fi, on mobile data. Both off (as they
+ * open) is by hand: the file, as always. The rows are Add a device's LAN Bypass (ui/swrow.ts): a line that says
+ * what the switch does, and a note that folds in while it is on. Wi-Fi is every Wi-Fi network: whoever holds a
+ * link is mostly not on the router's own, and their home network is not known here. Mobile data is a question
+ * of its own: where a mobile network lets only some sites through this tunnel does not pass, and one that turns
+ * on by itself there is in the way of the VPN that does, which its note says. `changed` after a press.
+ */
+export function autoRows(changed: () => void, mac = false): AutoRows {
+  const wifi = swRow({
+    glass: glass('router', 'blue'),
+    title: _('Auto on Wi-Fi'),
+    sub: _('Turns on when the device joins a network.'),
+    on: false,
+    onChange: changed,
+  });
+  // a Mac's other network is a cable (the app's own rules put Ethernet where mobile data stands)
+  const cell = mac
+    ? swRow({
+        glass: glass('lan', 'blue'),
+        title: _('Auto on a cable'),
+        sub: _('Turns on when the Mac is on a wired network.'),
+        on: false,
+        onChange: changed,
+      })
+    : swRow({
+        glass: glass('mobile', 'blue'),
+        title: _('Auto on mobile data'),
+        sub: _('Turns on when Wi-Fi is out of reach.'),
+        on: false,
+        note: _('Another VPN may not hold there.'),
+        onChange: changed,
+      });
+  return { el: h('div', { class: 'step-box' }, wifi.el, cell.el), get: () => ({ wifi: wifi.on(), cell: cell.on() }) };
+}
+
+/**
+ * In the switches' place where the page is not open in Safari (setup.ts profileInSafari): one line that says where
+ * a tunnel that turns on by itself is set up, with the link to this device's set-up to take there.
+ */
+export const safariLine = (link: string, tried = false): HTMLElement =>
+  hint(
+    ...fill(
+      // under the profile's badge on the Home Screen: the way out if nothing came of the tap
+      tried ? _('Nothing happened? Open this page in Safari. %s') : _('To have it turn on by itself, open this page in Safari. %s'),
+      linkBtn(_('Copy the link', 'in a sentence'), (ev) => void copy(link, _('Link copied'), ev.currentTarget)),
+    ),
+  );
 
 /** Step 2: a link for AmneziaVPN and V2RayTun, the file for the others, in the words of where they go. */
 export function connectKids(c: SetupCtx): Kid[] {
@@ -193,6 +270,43 @@ export function connectKids(c: SetupCtx): Kid[] {
     ];
   }
   const share = hereHandheld ? shareFile(c.cfg.filename, c.cfg.conf) : null;
+  const old = oldTunnel(app, c.cfg.filename, c.again);
+  // It is to turn on by itself somewhere: the connection goes in as a profile, which says where (the two switches
+  // over this box, setup-view.ts). A file cannot say it.
+  const auto = c.auto();
+  if (auto && (auto.wifi || auto.cell)) {
+    const mac = c.pf === 'mac';
+    return [
+      badge(
+        {
+          // in the page's language: the profile says of itself what it does, under its name in Settings
+          href: profileUrl(base(), c.d.id, auto, lang(), mac),
+          top: mac ? _('Through System Settings, as a profile') : _('Through Settings, as a profile'),
+          main: mac ? _('Download the profile') : _('Install the profile'),
+          mark: 'download',
+          here: true,
+        },
+        true,
+      ),
+      c.safariLink && !mac ? safariLine(c.safariLink, true) : null,
+      // the profile's tunnel is called as the server is, not as the file was: the old one would stay beside it
+      old ? hint(...fill<Node | string>(_('Remove the old tunnel %s from the app: the profile adds a new one.'), h('b', {}, old))) : null,
+      howto(profileSteps(mac)),
+      c.awgNew ? hint(awgNewWords(c.awgNew)) : null,
+      // no word of who made it: the reader holds a link, and the router is somebody else's
+      hint(
+        mac
+          ? _('macOS will say the profile is not signed: it is made for this device alone.')
+          : _('iOS will say the profile is not signed: it is made for this device alone.'),
+      ),
+      // the way back: iOS's own switch; on a Mac, the profile taken away where it was installed
+      hint(
+        mac
+          ? _('To stop it turning on by itself: remove the profile in System Settings › General › Device Management.')
+          : _('To stop it turning on by itself: Settings › VPN › the tunnel › Connect On Demand.'),
+      ),
+    ];
+  }
   return [
     share
       ? badge(
@@ -219,7 +333,12 @@ export function connectKids(c: SetupCtx): Kid[] {
           true,
         ),
     // In the words of the app where the file goes: the phone in hand, or the computer's system.
+    // Set up again: the app refuses a second tunnel of the name it already has, so the old one goes first.
+    old
+      ? hint(...fill<Node | string>(_('First remove the tunnel %s from the app: it takes no second one of that name.'), h('b', {}, old)))
+      : null,
     howto(importSteps(app, c.pf, c.cfg.filename, !!share && c.same(), c.wgToo)),
+    app === 'awg' && c.awgNew ? hint(awgNewWords(c.awgNew)) : null,
   ];
 }
 
@@ -240,7 +359,7 @@ export function sendKids(c: SetupCtx): Kid[] {
         { class: 'btnrow2' },
         btn('copy', _('Copy the link'), (ev) => copy(c.link, _('Link copied'), ev.currentTarget)),
       ),
-      c.byIp ? hint(byIpWords()) : null,
+      c.v2rNew ? hint(v2rNewWords()) : null,
     ];
   if (app === 'vpn') {
     const file = keyFileName(c.cfg.filename);
@@ -394,18 +513,27 @@ export interface ScanLine {
  * "In AmneziaWG: + › Create from QR code", with both phone systems' wording
  * where they differ ("In AmneziaWG or WireGuard:" with the disguise off,
  * `wgToo`: the same code and menus). For V2RayTun, where the link names the
- * server by its IP (`byIp`), a line under it says what that means.
+ * server by a name only its newer versions look up (`v2rNew`), a line under it says which.
  */
-export function scanLine(app: AppId, byIp = false, wgToo = false): ScanLine {
+export function scanLine(app: AppId, v2rNew = false, wgToo = false, awgNew: string | null = null): ScanLine {
   const name = h('span', { class: 'osm-p' }, appName(app, wgToo));
   const path = menuLine(scanPath(app, 'ios'), scanPath(app, 'android'));
-  const note = byIp ? hint(byIpWords()) : null;
+  const note = v2rNew ? hint(v2rNewWords()) : null;
+  // the same for AmneziaWG where the code holds values only its newer versions know
+  const awgNote = awgNew ? hint(awgNewWords(awgNew)) : null;
   const shows = (a: AppId) => {
     if (note) note.hidden = a !== 'v2r';
+    if (awgNote) awgNote.hidden = a !== 'awg';
   };
   shows(app);
   return {
-    el: h('div', { class: 'scanwrap' }, h('span', { class: 'scanline' }, h('span', {}, ...fill(_('In %s:'), name)), path.el), note),
+    el: h(
+      'div',
+      { class: 'scanwrap' },
+      h('span', { class: 'scanline' }, h('span', {}, ...fill(_('In %s:'), name)), path.el),
+      note,
+      awgNote,
+    ),
     set(a) {
       morphText(name, appName(a, wgToo), undefined, { whole: true });
       path.set(scanPath(a, 'ios'), scanPath(a, 'android'));

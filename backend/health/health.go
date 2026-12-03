@@ -294,14 +294,14 @@ func (in *Inputs) server(id string, srv *model.Server, label string) []Check {
 	// whether the home networks are on a common subnet, while anyone on the server has home access
 	reach := false
 	for _, p := range m.People {
-		reach = reach || (p.Server == id && (p.Access == "lan" || p.Access == "both"))
+		reach = reach || (p.Server == id && p.Permit().Home)
 	}
 	if nets := in.HomeNets(srv); reach && len(nets) > 0 {
 		c := check("homenet_"+id, t.T("Home network addresses")+label, "ok",
 			fmt.Sprintf(t.T("%s is not a common home subnet: the networks people connect from rarely use the same addresses."), strings.Join(nets, ", ")), "", "")
 		if bad := CommonHome(nets); len(bad) > 0 {
 			c.Status = "warn"
-			c.Detail = fmt.Sprintf(t.T("%s is one of the most common home subnets. On a network with the same addresses, people with home access reach your home instead of their own: their printer or TV there is out of reach while connected, with LAN Bypass too. A rarer subnet for your home network avoids it, for example 10.37.12.0/24."), strings.Join(bad, ", "))
+			c.Detail = fmt.Sprintf(t.T("%s is one of the most common home subnets. On a network with the same addresses, people with home access reach your home instead of their own: their printer or TV there is out of reach while connected, with Local network access on too. A rarer subnet for your home network avoids it, for example 10.37.12.0/24."), strings.Join(bad, ", "))
 		}
 		// advice, not a fault: no notice elsewhere
 		out = append(out, c)

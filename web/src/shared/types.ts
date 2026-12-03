@@ -53,16 +53,61 @@ export interface Device {
   spark: Pair[];
   hostname: string;
   browser_key: boolean;
+  /**
+   * The router let go of its private key once it connected with it (browser_key is true then too): no
+   * set-up is shown for it again, only new keys set it up anew.
+   */
+  key_forgotten?: boolean;
   /** Its configuration changed (networks, DNS, keys...) since it was last shown or downloaded. */
   config_stale: boolean;
+  /**
+   * And what it must share with the server to connect is among what changed (the port, the keys, the disguise's
+   * shared values): the configuration it holds no longer connects. False for one given out before the router
+   * kept track of this.
+   */
+  config_broken: boolean;
   /**
    * When its configuration was last shown or downloaded (router clock); 0: never, or only before the router kept the
    * time (its "stale" mark still works then).
    */
   config_issued: number;
-  // How it connects (set by the admin, LAN Bypass also by the person when adding it).
-  /** LAN Bypass: its own local network stays outside the tunnel (chosen when it was added). */
+  /**
+   * LAN Bypass as its configuration was last made: its own local network stays outside the tunnel. A choice of
+   * the set-up (asked when a device is added or gets new keys), kept with what was given out, not a setting.
+   */
   lan_bypass: boolean;
+  /** "home": set up to send the home alone into the tunnel by its own choice. */
+  route?: 'home';
+  /**
+   * The settings of its server that its configuration says (a change of one makes it fetch again): the router's
+   * answer (the interfaces answer's `feeds`), put here by the server's page; unset until the router has said.
+   */
+  feeds?: ('mtu' | 'keepalive' | 'dns' | 'routes' | 'home')[];
+  /**
+   * That configuration names the networks it sends into the tunnel one by one (the home networks and the
+   * tunnel's among them), so it changes when they do. False for the Windows form, which sends everything.
+   */
+  routes_listed: boolean;
+  /** The system of the app that configuration was made for (portal/setup.ts Target), when the router knows it. */
+  target?: 'apple' | 'android' | 'windows';
+  /**
+   * It got new keys and has not connected with them yet: what it held before is still in its app, under the same
+   * name. Absent otherwise.
+   */
+  set_up_again?: boolean;
+  /** And it knocks right now with the keys it had before: its app still runs the old configuration. */
+  old_key?: boolean;
+  /**
+   * When it last tried to connect while the tunnel does not let it in (its person is stopped, or it is turned
+   * off), router clock. Absent: it did not, since the router's watcher started.
+   */
+  knock?: number;
+  /**
+   * It was connected when the router's public address changed and has not come back: its app still tries the
+   * address it looked up when its tunnel started.
+   */
+  stranded?: boolean;
+  // How it connects (set by the admin).
   /** Its own MTU; 0 = the server's (automatic by kind and disguise). */
   mtu: number;
   /** Its own keep-alive in seconds (0 = off); null = the server's. */
@@ -145,16 +190,22 @@ export interface Person {
   services?: string[];
   /** Home networks (interfaces) this person reaches; empty = all; admin only. */
   home_nets?: string[];
-  /** Circle id on their server (when the server uses circles); admin only. */
+  /**
+   * How much of the home, where the settings say it outright: "all", or "places" (the picked networks and the
+   * home services together, and nothing else). Unset in settings from before it, where `access` and the two
+   * lists say it their old way: services count only for the home alone, and then they are all of it. Admin only.
+   */
+  home?: 'all' | 'places';
+  /** A circle the settings still name from before circles went: it decides nothing; admin only. */
   circle?: string;
   created?: number;
   /** When the personal link was last made (0: unknown); admin only. */
   code_set?: number;
 }
 
-export type MeshMode = 'off' | 'all' | 'circles';
+export type MeshMode = 'off' | 'all' | 'own';
 
-/** People whose devices reach each other (a server in circles mode). */
+/** A circle as the settings still hold it: circles are gone and decide nothing. */
 export interface Circle {
   id: string;
   server: string;
@@ -181,7 +232,7 @@ export interface Server {
   lan_like: boolean;
   /** A person's own devices reach each other (mesh is not off). */
   device_mesh: boolean;
-  /** Devices of different people: never, everyone with home access, or within a circle. */
+  /** Whose devices reach each other: nobody's, everyone's with home access, or each person's own. */
   mesh: MeshMode;
   /** What people may do about routers and the networks behind them on their own pages. */
   portal_routers: PortalRouters;
@@ -265,7 +316,7 @@ export interface Geo {
 export interface AwgCaps {
   v2: boolean;
   v3: boolean;
-  /** Generations of the tools and the kernel module ('1.0' | '2.0' | '3.1'; null unknown). */
+  /** Generations of the tools and the kernel module ('1.0' | '2.0' | '3.1', and '3.0' for a running module that says so itself; null unknown). */
   tools?: string | null;
   kmod?: string | null;
   /** The two differ: a feature counts only when both have it. */
@@ -336,8 +387,6 @@ interface AmneziaFields {
   server_pub_key: string;
   persistent_keep_alive: string;
   obfuscation: Record<string, string>;
-  /** The server's address as an IP, from the portal (null: the name does not resolve; older routers leave it out). */
-  host_ip?: string | null;
 }
 
 export interface AwgConfig {

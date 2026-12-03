@@ -47,9 +47,23 @@
   letter-spacing: -0.02em;
 }
 .step-box {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+/* a box held at a height on its way to another (a fold, a swap) clips what it holds and never squeezes it */
+.step-box > * {
+  flex-shrink: 0;
+}
+/* what a box held before it took another shape whole (ui/morph.ts swapWhole): laid over it, fading */
+.step-box > .swap-old {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
 }
 /* The connection (flows/setup-view.ts): its picker over its box, in step 2, a row or the again-row alike. */
 .conn {

@@ -299,6 +299,16 @@ export class DeviceDialog {
     const d = p?.devices.find((x) => x.id === this.id);
     if (!p || !d) return;
     if (what === 'places' && st.geo.enabled) void loadMaps().then((kit) => go(() => mapStep(kit, st, p.id, this.id)));
+    else if (what === 'setup' && this.host.write && d.key_forgotten)
+      // a key the router let go of: no set-up to show, new keys set it up anew
+      newKeys({
+        person: p,
+        device: d,
+        server: st.servers.find((s) => s.id === p.server),
+        now: this.host.now,
+        made: () => void this.host.reload(),
+        setup: { done: () => void this.host.reload() },
+      });
     else if (what === 'setup' && this.host.write)
       void Promise.all([api.deviceConfig(this.id), loadQr().catch(() => undefined)]).then(([cfg]) =>
         go(() => {

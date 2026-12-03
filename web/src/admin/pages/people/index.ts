@@ -168,7 +168,7 @@ export class PeoplePage implements PeopleHost {
       pickable: this.write && st.people.length > 1,
       reset: () => this.reset(),
       add: () => this.add(),
-      waiting: () => this.go({ ...this.r, need: 'config', group: undefined }, 'replace'),
+      waiting: (on) => this.go({ ...this.r, need: on ? 'config' : undefined, group: undefined }, 'replace'),
       acts: this.acts,
     });
     page.append(this.makeBar(), this.sub.el);

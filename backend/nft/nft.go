@@ -53,7 +53,7 @@ func tunnel(srv *model.Server) (ifname, subnet, address string, ok bool) {
 //	lan_ok     home access (the router itself, the mesh)
 //	lan_all    every home network
 //	lan_part   device . network for people limited to some networks
-//	mesh_pairs device . device within a circle (or one person's own devices)
+//	mesh_pairs device . device of one person, where a server keeps each person's devices to themselves
 //	inet_ok    the internet
 //	svc_ok     device . service . port; svc_host: device . service with no ports (all of them)
 //	dns_real   home names from the plain resolver
@@ -63,7 +63,7 @@ func AccessSets(m *model.Model, states map[string]string, snap *netview.Snapshot
 		sets[k] = []string{}
 	}
 	homes := map[string]home{}
-	// a circle's (or one person's) devices, each with the networks behind it
+	// one person's devices, each with the networks behind it
 	groups := map[string][][]string{}
 	var order []string
 	behind := snap.Behind(m)
@@ -79,10 +79,10 @@ func AccessSets(m *model.Model, states map[string]string, snap *netview.Snapshot
 		for _, from := range append([]string{d.Address}, behind[id]...) {
 			member(sets, m, p, from, homes, snap)
 		}
-		if p.HomeAccess() {
+		if p.Permit().Member {
 			srv := m.Servers[p.Server]
-			// who this device may reach directly: its circle, or at least its owner's devices
-			if srv != nil && srv.Mesh == "circles" {
+			// whom this device may reach directly: its owner's other devices
+			if srv != nil && srv.Mesh == "own" {
 				g := m.MeshGroup(p)
 				if _, seen := groups[g]; !seen {
 					order = append(order, g)
@@ -118,35 +118,32 @@ type home struct {
 // member puts one source of a person's (a device's address, or a network behind their router) into the
 // sets the person's access names; homes keeps what each person's home is from one device to the next.
 func member(sets Sets, m *model.Model, p *model.Person, from string, homes map[string]home, snap *netview.Snapshot) {
-	if p.Access == "lan" && p.DNSMode == "home" {
+	pt := p.Permit()
+	if pt.Names {
 		sets["dns_real"] = append(sets["dns_real"], from)
 	}
-	if p.Access == "internet" || p.Access == "both" {
+	if pt.Internet {
 		sets["inet_ok"] = append(sets["inet_ok"], from)
 	}
-	if p.HomeAccess() {
+	if pt.Member {
 		sets["lan_ok"] = append(sets["lan_ok"], from)
 		h, known := homes[p.ID]
 		if !known {
 			h = home{all: true}
 			if srv := m.Servers[p.Server]; srv != nil {
-				h = home{all: len(p.HomeNets) == 0, nets: snap.PersonHome(srv, p)}
+				h = home{all: pt.Whole, nets: snap.PersonHome(srv, p)}
 			}
 			homes[p.ID] = h
 		}
 		if h.all {
 			sets["lan_all"] = append(sets["lan_all"], from)
-			return
+		} else {
+			for _, n := range h.nets {
+				sets["lan_part"] = append(sets["lan_part"], from+" . "+n)
+			}
 		}
-		for _, n := range h.nets {
-			sets["lan_part"] = append(sets["lan_part"], from+" . "+n)
-		}
-		return
 	}
-	if p.Access != "lan" {
-		return
-	}
-	for _, sid := range p.Services {
+	for _, sid := range pt.Hosts {
 		s := m.Services[sid]
 		if s == nil || !ip4(s.Address) {
 			continue
@@ -271,12 +268,12 @@ func Render(m *model.Model, sets Sets, ctx Ctx) string {
 	}
 	add("\t\tip saddr . ip daddr @lan_part ip daddr != @tun_nets accept")
 	// Devices with home access are part of home: they reach each other, where the server allows it
-	// (everyone, or within circles). Within one server: the firewall has no forwarding between servers' zones.
+	// (everyone, or each person's own). Within one server: the firewall has no forwarding between servers' zones.
 	for _, h := range homes {
 		switch m.Servers[h.id].Mesh {
 		case "all":
 			add("\t\tiifname \"%s\" ip saddr @lan_ok ip daddr @lan_ok accept", h.ifname)
-		case "circles":
+		case "own":
 			add("\t\tiifname \"%s\" ip saddr . ip daddr @mesh_pairs accept", h.ifname)
 		}
 	}

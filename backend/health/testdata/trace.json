@@ -2,7 +2,6 @@
 	"ts": 1800000000,
 	"errors": [
 		"Person Boris: server gone does not exist.",
-		"Person Boris: circle nowhere does not exist.",
 		"Person Boris: has the same personal link as Anna.",
 		"Device Tablet of Anna: address 10.77.0.2 is also used by device Phone of Anna.",
 		"Device Laptop of Anna: the public key is not a key.",
@@ -15,8 +14,7 @@
 		"Device Console of Anna: address 10.99.0.4 is outside Home's tunnel 10.77.0.0/24.",
 		"Device Camera of Anna: address 10.77.0.1 is the router's own address on Home.",
 		"Device Mirror of Anna: the public key is the server's own.",
-		"Device Orphan: person nobody does not exist.",
-		"Circle Lost: server gone does not exist."
+		"Device Orphan: person nobody does not exist."
 	],
 	"states": {
 		"anna": "active",

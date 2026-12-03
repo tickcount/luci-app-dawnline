@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { issued, lastChange, meshRewrites, refetch, refetchAny, rollout, rolloutItems } from '../src/admin/servers/rollout';
 import { fieldsPatch, netPatch, refetchOf, stage, stagedOf, summary, unstage, type Staged } from '../src/admin/servers/pending';
 import { stageChecks, stageOf, stageStates, wanMoved } from '../src/admin/servers/path';
-import { homeAccess, whoReaches } from '../src/admin/servers/reach';
+import { homeAccess, homeForm, pickedServices } from '../src/admin/servers/reach';
 import { paramCount, paramGroups, paramsConf } from '../src/admin/servers/params';
 import { fixLabel } from '../src/admin/servers/fixes';
 import type { ServiceLogEntry } from '../src/admin/api';
@@ -21,6 +21,8 @@ const dev = (o: Partial<Device> = {}): Device =>
     config_stale: false,
     config_issued: NOW - 7200,
     lan_bypass: false,
+    config_broken: false,
+    routes_listed: false,
     mtu: 0,
     keepalive: null,
     ...o,
@@ -72,38 +74,88 @@ describe('rollout', () => {
 
 describe('refetch (⟳N)', () => {
   const people = [
-    person({ id: 'i', access: 'internet', devices: [dev({ id: 'i1', mtu: 1400 }), dev({ id: 'i2', keepalive: 30, lan_bypass: true })] }),
-    person({ id: 'l', access: 'lan', devices: [dev({ id: 'l1' }), dev({ id: 'l2', handshake: 0, config_issued: 0 })] }),
-    person({ id: 'b', access: 'both', home_nets: ['br-lan'], devices: [dev({ id: 'b1', lan_bypass: true }), dev({ id: 'b2' })] }),
-    person({ id: 'p', state: 'expired', devices: [dev({ id: 'p1' })] }),
+    person({
+      id: 'i',
+      access: 'internet',
+      devices: [
+        dev({ id: 'i1', mtu: 1400, feeds: ['keepalive', 'dns'] }),
+        dev({ id: 'i2', keepalive: 30, lan_bypass: true, routes_listed: true, feeds: ['mtu', 'dns'] }),
+      ],
+    }),
+    person({
+      id: 'l',
+      access: 'lan',
+      devices: [
+        dev({ id: 'l1', feeds: ['mtu', 'keepalive', 'routes', 'home'] }),
+        dev({ id: 'l2', handshake: 0, config_issued: 0, feeds: ['mtu', 'keepalive', 'routes', 'home'] }),
+      ],
+    }),
+    person({
+      id: 'b',
+      access: 'both',
+      home_nets: ['br-lan'],
+      devices: [
+        dev({ id: 'b1', lan_bypass: true, routes_listed: true, feeds: ['mtu', 'keepalive', 'dns', 'routes'] }),
+        dev({ id: 'b2', feeds: ['mtu', 'keepalive', 'dns'] }),
+      ],
+    }),
+    person({ id: 'p', state: 'expired', devices: [dev({ id: 'p1', feeds: ['mtu', 'keepalive', 'dns'] })] }),
   ];
 
-  it('counts what a change rewrites', () => {
+  // Which settings a device's configuration says is the router's answer (`feeds`: backend handout.Feeds, found by
+  // trying each one on the device): here the devices carry it as a router would give it, and only the counting is held.
+  it('counts what a change rewrites, by what the router says each configuration holds', () => {
     expect(refetch(people, 's1', 'all')).toEqual({ n: 6, paused: 1, fresh: 1, people: 4 });
-    // their own MTU or keep-alive wins over the server's
     expect(refetch(people, 's1', 'mtu').n).toBe(5);
     expect(refetch(people, 's1', 'keepalive').n).toBe(5);
-    // Home-only devices never ask the server's DNS
     expect(refetch(people, 's1', 'dns').n).toBe(5);
-    // routes: Home only, and both with LAN Bypass
     expect(refetch(people, 's1', 'routes').n).toBe(2);
-    // home networks: the same, unless their page picked networks of their own
     expect(refetch(people, 's1', 'home').n).toBe(1);
+  });
+  it('counts nothing a configuration might say before the router has answered', () => {
+    const unknown = [person({ devices: [dev({ id: 'x' })] })];
+    expect(refetch(unknown, 's1', 'mtu').n).toBe(0);
+    expect(refetch(unknown, 's1', 'all').n).toBe(1);
   });
 
   it('rewrites routes only between apart and together', () => {
     expect(meshRewrites('off', 'all')).toBe(true);
-    expect(meshRewrites('circles', 'off')).toBe(true);
-    expect(meshRewrites('all', 'circles')).toBe(false);
+    expect(meshRewrites('own', 'off')).toBe(true);
+    expect(meshRewrites('all', 'own')).toBe(false);
+    // a router with a network behind it: who reaches it is in their configurations
+    expect(meshRewrites('all', 'own', true)).toBe(true);
+    expect(meshRewrites('own', 'own', true)).toBe(false);
   });
 });
 
 describe('pending changes', () => {
   const people = [
-    person({ id: 'i', access: 'internet', devices: [dev({ id: 'i1', mtu: 1400 }), dev({ id: 'i2', keepalive: 30, lan_bypass: true })] }),
-    person({ id: 'l', access: 'lan', devices: [dev({ id: 'l1' }), dev({ id: 'l2', handshake: 0, config_issued: 0 })] }),
-    person({ id: 'b', access: 'both', home_nets: ['br-lan'], devices: [dev({ id: 'b1', lan_bypass: true }), dev({ id: 'b2' })] }),
-    person({ id: 'p', state: 'expired', devices: [dev({ id: 'p1' })] }),
+    person({
+      id: 'i',
+      access: 'internet',
+      devices: [
+        dev({ id: 'i1', mtu: 1400, feeds: ['keepalive', 'dns'] }),
+        dev({ id: 'i2', keepalive: 30, lan_bypass: true, routes_listed: true, feeds: ['mtu', 'dns'] }),
+      ],
+    }),
+    person({
+      id: 'l',
+      access: 'lan',
+      devices: [
+        dev({ id: 'l1', feeds: ['mtu', 'keepalive', 'routes', 'home'] }),
+        dev({ id: 'l2', handshake: 0, config_issued: 0, feeds: ['mtu', 'keepalive', 'routes', 'home'] }),
+      ],
+    }),
+    person({
+      id: 'b',
+      access: 'both',
+      home_nets: ['br-lan'],
+      devices: [
+        dev({ id: 'b1', lan_bypass: true, routes_listed: true, feeds: ['mtu', 'keepalive', 'dns', 'routes'] }),
+        dev({ id: 'b2', feeds: ['mtu', 'keepalive', 'dns'] }),
+      ],
+    }),
+    person({ id: 'p', state: 'expired', devices: [dev({ id: 'p1', feeds: ['mtu', 'keepalive', 'dns'] })] }),
   ];
   const mtu: Staged = { kind: 'mtu', label: 'MTU: 1380', value: '1380', values: { mtu: '1380' } };
   const port: Staged = { kind: 'port', label: 'UDP port: 443', value: '443', values: { port: '443' } };
@@ -147,7 +199,7 @@ describe('pending changes', () => {
 
   it('holds who sees whom as one whichever way it changes, and what reaches no device counts none', () => {
     let list = stage([], { kind: 'mesh', label: 'Devices see each other: Everyone', value: 'Everyone', values: { mesh: 'all' } });
-    list = stage(list, { kind: 'rule', label: 'Devices see each other: In circles', value: 'In circles', values: { mesh: 'circles' } });
+    list = stage(list, { kind: 'rule', label: 'Devices see each other: Their own', value: 'Their own', values: { mesh: 'own' } });
     expect(list).toHaveLength(1);
     expect(stagedOf(list, 'mesh')?.kind).toBe('rule');
     expect(refetchOf('rule', 's1', people)).toBe(0);
@@ -262,22 +314,51 @@ describe('the path', () => {
   });
 });
 
-describe('who reaches what', () => {
-  it('says it by kind of access', () => {
-    const people = [
-      person({ access: 'internet' }),
-      person({ id: 'l', access: 'lan', services: ['sv1'] }),
-      person({ id: 'b', access: 'both', home_nets: ['br-lan'] }),
-      person({ id: 'x', server: 's2', access: 'both' }),
-    ];
-    const r = whoReaches(people, server({ lan_like: true, mesh: 'circles' }));
-    expect(r.map((x) => [x.access, x.people, x.internet, x.home, x.each])).toEqual([
-      ['internet', 1, 'home', null, 'no'],
-      ['lan', 1, 'own', ['services'], 'circle'],
-      ['both', 1, 'home', ['some'], 'circle'],
-    ]);
+describe('who can be reached at home', () => {
+  it('is somebody with home access who is not limited to services', () => {
     expect(homeAccess(person({ access: 'lan', services: ['sv1'] }))).toBe(false);
     expect(homeAccess(person({ access: 'lan' }))).toBe(true);
+    // beside the internet, in settings from before the form that can say it, services are leftovers
+    expect(homeAccess(person({ access: 'both', services: ['sv1'] }))).toBe(true);
+    expect(pickedServices(person({ access: 'both', services: ['sv1'] }))).toEqual([]);
+    expect(pickedServices(person({ access: 'lan', services: ['sv1'] }))).toEqual(['sv1']);
+  });
+  it('where the settings say the home outright: the whole of it, or a picked network', () => {
+    expect(homeAccess(person({ access: 'both', home: 'places', services: ['sv1'], home_nets: [] }))).toBe(false);
+    expect(pickedServices(person({ access: 'both', home: 'places', services: ['sv1'] }))).toEqual(['sv1']);
+    expect(homeAccess(person({ access: 'lan', home: 'places', services: ['sv1'], home_nets: ['br-lan'] }))).toBe(true);
+    expect(homeAccess(person({ access: 'both', home: 'all' }))).toBe(true);
+    expect(homeAccess(person({ access: 'internet', home: 'places', services: ['sv1'] }))).toBe(false);
+  });
+});
+
+describe('the form what somebody reaches is written in', () => {
+  const both = person({ access: 'both' });
+  it('is the old one for everything it can say', () => {
+    expect(homeForm(both, { ...both, access: 'lan' })).toEqual({});
+    expect(homeForm(both, { ...both, home_nets: ['br-lan'] })).toEqual({});
+    const lan = person({ access: 'lan' });
+    expect(homeForm(lan, { ...lan, services: ['sv1'] })).toEqual({});
+    expect(homeForm(both, { ...both, access: 'internet', services: ['sv1'] })).toEqual({});
+  });
+  it('says the home outright for the internet with home services: they are all of the home', () => {
+    expect(homeForm(both, { ...both, services: ['sv1'] })).toEqual({ home: 'places', home_nets: [] });
+    // the internet turned on for somebody who had services with the home alone: the services stay what they reach
+    const held = person({ access: 'lan', services: ['sv1'] });
+    expect(homeForm(held, { ...held, access: 'both' })).toEqual({ home: 'places', home_nets: [] });
+    // leftovers beside the internet are not a pick
+    const left = person({ access: 'both', services: ['sv1'] });
+    expect(homeForm(left, { ...left, home_nets: ['br-lan'] })).toEqual({});
+    expect(homeForm(left, { ...left, services: ['sv1'] })).toEqual({ home: 'places', home_nets: [] });
+  });
+  it('keeps somebody in it once they are', () => {
+    const inForm = person({ access: 'both', home: 'places', services: ['sv1'], home_nets: [] });
+    expect(homeForm(inForm, { ...inForm, services: [] })).toEqual({ home: 'all' });
+    expect(homeForm(inForm, { ...inForm, access: 'lan' })).toEqual({ home: 'places', home_nets: [] });
+    expect(homeForm(inForm, { ...inForm, access: 'internet' })).toEqual({});
+    const whole = person({ access: 'both', home: 'all' });
+    expect(homeForm(whole, { ...whole, home_nets: ['br-lan'] })).toEqual({ home: 'places' });
+    expect(homeForm(whole, { ...whole, services: ['sv1'] })).toEqual({ home: 'places', home_nets: [] });
   });
 });
 

@@ -4,8 +4,8 @@
 // with whether that works now), and the WAN as a pill with its list. What
 // home access reaches: the router's networks as tiles (the LAN found by
 // itself, the rest folded: why each is not offered), whether devices reach
-// each other as three tiles, circles and the home services as lists with
-// their actions in sight (flows/circle.ts, flows/home-service.ts).
+// each other as a track of three, and the home services as a list with
+// its actions in sight (flows/home-service.ts).
 // server_interfaces takes the whole choice: what rewrites nobody's
 // configuration is saved at once; the home networks and going between
 // «apart» and «together» wait for «Apply» with the page's other changes.
@@ -25,9 +25,10 @@ import { valuePick } from '../../ui/measure';
 import { cap, card, note, section } from '../../ui/section';
 import { meshRewrites } from '../../servers/rollout';
 import { refetchOf, type NetPatch } from '../../servers/pending';
-import { circleColor, openCircle } from '../../flows/circle';
 import { findAtHome, openService, type ServiceCtx } from '../../flows/home-service';
 import { installSheet } from '../../flows/install';
+import { askView } from '../../flows/ask';
+import { closeSheet, openSheet } from '../../../portal/ui/sheet';
 import { peopleAt } from '../../shell/routes';
 import { replaces } from '../../../portal/ui/carry';
 import { carryChips, foldLine, said, unfoldLine } from '../../../portal/ui/chips-motion';
@@ -228,7 +229,8 @@ function found(live: string | null, saved: string): string {
 
 const same = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
 
-const meshWords = (m: MeshMode) => ({ off: _('No', 'devices see each other'), all: _('Everyone'), circles: _('In circles') })[m];
+const meshWords = (m: MeshMode) =>
+  ({ off: _('No', 'devices see each other'), all: _('Everyone'), own: _('Their own', 'devices see each other') })[m];
 /** The home networks' card: a network a switch (widgets/net-switches.ts), the interfaces not offered, the LAN found by itself. */
 function networksCard(c: ServerCtx, d: InterfacesData): HTMLElement {
   const cfg = choiceOf(d);
@@ -534,7 +536,8 @@ function meshCard(c: ServerCtx): HTMLElement {
   const srv = c.srv;
   const mesh = srv.mesh;
   const next = (c.staged('mesh')?.values?.mesh as MeshMode | undefined) ?? null;
-  const cctx = { st: c.st, srv: srv.id, changed: () => c.reload() };
+  // networks behind routers are in the configurations of those who reach the routers: who that is, the rule says
+  const behind = routersOf(c.st.people, srv.id).some((r) => netsOf(r.d).length > 0);
   return card(
     cap(
       _('Devices see each other'),
@@ -545,20 +548,37 @@ function meshCard(c: ServerCtx): HTMLElement {
       next,
       people: c.st.people.filter((p) => p.server === srv.id),
       circles: c.st.circles.filter((x) => x.server === srv.id),
-      color: circleColor,
       write: c.write,
       pick: (m) => {
         if (m === mesh) return c.unstage('mesh');
-        // between «everyone» and «in circles» nobody's routes change (`rule`): it waits too, with no device to fetch
+        // between «everyone» and «their own» nobody's routes change where no router has a network behind it (`rule`):
+        // it waits too, with no device to fetch
         c.change({
-          kind: meshRewrites(mesh, m) ? 'mesh' : 'rule',
+          kind: meshRewrites(mesh, m, behind) ? 'mesh' : 'rule',
           value: meshWords(m),
           label: fmt(_('Devices see each other: %s'), meshWords(m)),
           apart: m === 'off',
           values: { mesh: m },
         });
       },
-      circle: (ci) => openCircle(cctx, ci),
+      // what the settings still hold of circles goes at the admin's word, asked first: nobody's access changes
+      // with it, but a version from before circles went would read them again
+      forget: () =>
+        openSheet(() =>
+          askView({
+            icon: 'trash',
+            tone: 'red',
+            title: _('Remove the old circles?'),
+            text: [_('They decide nothing any more, so nobody’s access changes. The settings forget who was in which.')],
+            action: _('Remove'),
+            cls: 'red',
+            run: async () => {
+              for (const x of c.st.circles.filter((x) => x.server === srv.id)) await api.circleDelete(x.id);
+              closeSheet();
+              await c.reload();
+            },
+          }),
+        ),
     }),
   );
 }

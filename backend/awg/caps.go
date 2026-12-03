@@ -14,11 +14,12 @@ import (
 
 // What the installed AmneziaWG can do, as dawnline.awg caps() works it out: the netifd protocol script and
 // the awg tool say what the tools know, the kernel module's package version what the kernel runs, and a
-// feature counts only when both have it. Held to ucode on testdata/caps.uc (scripts/ucode-golden.sh).
+// feature counts only when both have it. Held to ucode on testdata/caps.uc (scripts/ucode-golden.sh). Where
+// the module that runs can tell its own generation (kernel.go), that is what runs, whatever is installed.
 
 // Caps: V2 is S3/S4, I1-I5 and header ranges (AWG 2.0), V3 header protection, trailers, padding and timing
-// (AWG 3.1); Tools and Kmod are their generations ("1.0", "2.0", "3.1"; nil unknown); Pending, an installed
-// module waits for a reboot.
+// (AWG 3.1); Tools and Kmod are their generations ("1.0", "2.0", "3.1", and "3.0" for a running module that
+// says so itself; nil unknown); Pending, an installed module waits for a reboot.
 type Caps struct {
 	V2       bool `json:"v2"`
 	V3       bool `json:"v3"`
@@ -56,6 +57,19 @@ func Gen(version string) string {
 	return "2.0"
 }
 
+// built is the generation of a package's module as that module names itself when it runs (Kernel.Gen): Gen,
+// but a 3.0 package is "3.0", where Gen calls every 3.x "3.1".
+func built(version string) string {
+	v := version
+	if m := tail.FindStringSubmatch(version); m != nil {
+		v = m[1]
+	}
+	if strings.HasPrefix(v, "3.0.") {
+		return "3.0"
+	}
+	return Gen(version)
+}
+
 // Pending tells an installed update that waits for a reboot: the old module stayed loaded, this is still
 // the boot it ran in, and the module loaded is still that one. boot "" and core 0 stand for "not known".
 func Pending(rec *Record, boot string, core int64) bool {
@@ -88,6 +102,8 @@ type Found struct {
 	Core        int64
 	// Version is the kmod-amneziawg package's, nil when it is not a package.
 	Version *string
+	// Kernel is the running module's own word (nil: none is loaded, or it was not asked).
+	Kernel *Kernel
 }
 
 // CapsOf works the capabilities out of what was found.
@@ -104,10 +120,33 @@ func CapsOf(f Found) Caps {
 		}
 	}
 	kmod := RunningGen(f.Record, f.Boot, f.Core, f.Version)
+	pending := Pending(f.Record, f.Boot, f.Core)
+	// The module that runs has the last word on what runs. The package's version says what is installed, and
+	// the record only knows an install Dawnline made itself: a module put in by hand, or by a firmware
+	// upgrade's own packages, waits for its reboot without one.
+	if f.Kernel != nil {
+		installed := ""
+		if f.Version != nil {
+			installed = built(*f.Version)
+		}
+		switch running := f.Kernel.Gen(); {
+		case running != "":
+			// a 3.x module answers for itself
+			pending = pending || (installed != "" && installed != running)
+			kmod = running
+		case f.Kernel.Old() && kmod == "3.1":
+			// 3.1 is installed and what answers is from before 3.0: the old module is still the one loaded
+			pending = true
+			kmod = "2.0"
+			if f.Record != nil && f.Record.PrevGen != nil && *f.Record.PrevGen != "3.1" {
+				kmod = *f.Record.PrevGen
+			}
+		}
+	}
 	return Caps{
 		V2: t2 && (kmod == nil || kmod != "1.0"), V3: t3 && (kmod == nil || kmod == "3.1"),
 		Tools: tools, Kmod: kmod, Mismatch: tools != nil && kmod != nil && tools != kmod,
-		Pending: Pending(f.Record, f.Boot, f.Core),
+		Pending: pending,
 	}
 }
 
@@ -174,7 +213,7 @@ func SystemCaps(dataDir string) Caps {
 	if kept.ok && kept.key == key {
 		return kept.caps
 	}
-	f := Found{Boot: read("/proc/sys/kernel/random/boot_id"), Core: core, Version: Version("kmod-amneziawg")}
+	f := Found{Boot: read("/proc/sys/kernel/random/boot_id"), Core: core, Version: Version("kmod-amneziawg"), Kernel: AskKernel()}
 	script, _ := os.ReadFile(protoPath)
 	f.Script = string(script)
 	if tool, err := os.ReadFile(toolPath); err == nil {

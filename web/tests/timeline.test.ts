@@ -31,6 +31,8 @@ const dev = (o: Partial<Device> = {}): Device => ({
   config_stale: false,
   config_issued: 0,
   lan_bypass: true,
+  config_broken: false,
+  routes_listed: true,
   mtu: 0,
   keepalive: null,
   mtu_used: 1280,

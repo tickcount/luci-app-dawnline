@@ -1,6 +1,6 @@
 /* What Settings draws its choices and values with (moved here from the concept's kit, 2026-11-11): a network with
    its switch, who sees whom, option tiles with their pictures (a way, a level), a value on a scale, a server's
-   link values and its way in, a circle's people as a list to tick. DESIGN.md names each. */
+   link values and its way in. DESIGN.md names each. */
 
 /* ── a network with its switch (net-switches.ts): the portal's switch rows, touching, with shared round ends ── */
 .kt-nets {
@@ -161,14 +161,9 @@
   line-height: 18px;
   color: var(--text-3);
 }
-.kt-vis-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-/* the pencil: a 28 px knob that does not make the head taller (it reaches 2 px past the row and 6 px into the
-   tile's right padding, so its icon stands on the padding's line); a finger gets 44 px around it */
+/* the knob at the end of the line about circles that are gone: 28 px, it does not make the line taller (it
+   reaches 2 px past it and 6 px into the right padding, so its icon stands on the padding's line); a finger
+   gets 44 px around it */
 .kt-vis-edit {
   position: relative;
   flex: none;
@@ -222,38 +217,6 @@
   font-size: 13px;
   line-height: 18px;
   color: var(--text-3);
-}
-/* the tile that makes a circle: quiet until pointed at */
-.kt-vis-new {
-  align-items: center;
-  justify-content: center;
-  flex-direction: row;
-  gap: 8px;
-  padding: 10px 14px;
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  color: var(--text-2);
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 150ms,
-    color 150ms,
-    transform 150ms var(--ease-out);
-}
-.kt-vis-new .i {
-  width: 16px;
-  height: 16px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .kt-vis-new:hover {
-    background: var(--field);
-    color: var(--text);
-  }
-}
-.kt-vis-new:active {
-  transform: scale(0.98);
 }
 .kt-vis-q {
   display: flex;
@@ -881,183 +844,6 @@ button.kt-op-t:not(.on):active {
 .kt-rg-m.last {
   justify-items: end;
   transform: translateX(calc(-100% + 10px));
-}
-
-/* ── a circle's people as a list to tick (flows/circle.ts) ── */
-.kt-pk-h {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-.kt-pk-n {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--text-2);
-}
-.kt-pk-find {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  margin-bottom: 6px;
-  padding: 0 12px;
-  border-radius: 14px;
-  background: var(--field);
-  color: var(--text-3);
-  cursor: text;
-}
-.kt-pk-find .i {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-.kt-pk-q {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 15px;
-  outline: none;
-  -webkit-appearance: none;
-  appearance: none;
-}
-.kt-pk-q::placeholder {
-  color: var(--text-3);
-}
-.kt-pk-q::-webkit-search-cancel-button {
-  display: none;
-}
-.kt-pk-find:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-/* rows touching on the field, the list's ends rounded; seven rows, then it scrolls inside */
-.kt-pk-box {
-  margin-bottom: 10px;
-  border-radius: 16px;
-  background: var(--field);
-  overflow: hidden;
-}
-.kt-pk-l {
-  display: flex;
-  flex-direction: column;
-  max-height: 316px;
-  padding: 4px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--knob) transparent;
-}
-.kt-pk-r {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 4px 40px 4px 8px;
-  border-radius: 12px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-.kt-pk-r[hidden],
-.kt-pk-g[hidden],
-.kt-pk-none[hidden] {
-  display: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .kt-pk-r:hover {
-    background: color-mix(in srgb, var(--knob) 60%, var(--field));
-  }
-}
-.kt-pk-r.on {
-  background: var(--knob);
-}
-.kt-pk-r > .kt-face {
-  flex: none;
-}
-.kt-pk-t {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.kt-pk-t b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 500;
-  letter-spacing: -0.015em;
-}
-.kt-pk-s {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text-2);
-}
-.kt-pk-s[hidden] {
-  display: none;
-}
-.kt-pk-dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-.kt-pk-r > .kt-op-m {
-  top: 50%;
-  right: 10px;
-  margin-top: -10px;
-}
-.kt-pk-r > .kt-op-m .i {
-  opacity: 0;
-}
-.kt-pk-r.on > .kt-op-m {
-  background: var(--accent);
-  box-shadow: none;
-}
-.kt-pk-r.on > .kt-op-m .i {
-  opacity: 1;
-}
-.kt-pk-r.quiet:not(.on) > .kt-face,
-.kt-pk-r.quiet:not(.on) b {
-  opacity: 0.55;
-}
-.kbd .kt-pk-r:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
-  outline-offset: -2px;
-}
-/* the line over those a circle does nothing for */
-.kt-pk-g {
-  display: flex;
-  flex-direction: column;
-  margin: 8px 0 2px;
-  padding: 8px 8px 0;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  color: var(--text-2);
-}
-.kt-pk-g span {
-  font-weight: 400;
-  color: var(--text-3);
-}
-.kt-pk-none {
-  margin: 0;
-  padding: 14px 12px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--text-2);
 }
 
 /* ── a server's way in (entry.ts): two named cells of one address, the router's verdicts as rows ── */

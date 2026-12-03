@@ -1,9 +1,8 @@
 // Who sees whom on a server (kit: «visibility groups»). The rule is one of three and reads as a segmented track with
-// the picked rule's meaning in one line under it; under that the rule drawn with the server's own people: every
-// group whose devices reach each other is a tile with its people as faces. In circles a tile is a circle (its
-// colour, its name, its people, the way to change it) and the last tile makes a new one; people in no circle and
-// people with internet only are quiet lines, since they see nobody. So the page shows who a change would touch
-// before it is made, not three paragraphs to compare.
+// the picked rule's meaning in one line under it; under «Everyone» the rule is drawn with the server's own people:
+// those whose devices reach each other as faces on one tile, and people with internet only as a quiet line, since
+// they see nobody. So the page shows who a change would touch before it is made. Circles are gone: a server whose
+// settings still hold some says once whom that touched, and takes them out of the settings at a press.
 
 import type { Circle, MeshMode, Person } from '../../shared/types';
 import { h } from '../../portal/dom';
@@ -18,21 +17,21 @@ export interface Visibility {
   /** Picked and waiting for «Apply» (null: nothing waits). */
   next: MeshMode | null;
   people: Person[];
+  /** The circles the settings still hold from before they went: they decide nothing. */
   circles: Circle[];
-  color(c: Circle): string;
   write: boolean;
   pick(m: MeshMode): void;
-  /** Change a circle (null: make one). */
-  circle(c: Circle | null): void;
+  /** Take those circles out of the settings. */
+  forget(): void;
 }
 
 const FACES = 7;
-const label = (m: MeshMode) => ({ off: _('Nobody'), all: _('Everyone'), circles: _('In circles') })[m];
+const label = (m: MeshMode) => ({ off: _('Nobody'), own: _('Their own', 'devices see each other'), all: _('Everyone') })[m];
 const meaning = (m: MeshMode) =>
   ({
     off: _('Devices never reach each other: neither other people’s, nor a person’s own.'),
     all: _('Devices of everyone with home access reach each other, as devices at home do.'),
-    circles: _('Devices reach each other inside a circle. Everyone reaches their own devices.'),
+    own: _('Each person’s devices reach each other, and nobody else’s.'),
   })[m];
 
 /** People as overlapping faces, «+N» past seven; each face names its person. */
@@ -60,60 +59,41 @@ export function visibility(o: Visibility): HTMLElement {
   const home = o.people.filter((p) => p.access !== 'internet');
   const net = o.people.filter((p) => p.access === 'internet');
   const track = tabs<MeshMode>(
-    (['off', 'all', 'circles'] as const).map((m) => ({ id: m, label: label(m) })),
+    (['off', 'own', 'all'] as const).map((m) => ({ id: m, label: label(m) })),
     shown,
     (m) => o.pick(m),
     { cls: 'kt-vis-track', label: _('Devices see each other'), keep: 'visibility' },
   );
   if (!o.write) track.el.setAttribute('aria-disabled', 'true');
-  const group = (head: (Node | string | null)[], who: Person[], empty: string, end: Node | null = null) =>
+  const group = (head: (Node | string | null)[], who: Person[], empty: string) =>
     h(
       'div',
       { class: 'kt-vis-g' },
-      h('div', { class: 'kt-vis-h' }, ...head, h('span', { class: 'kt-vis-n num' }, num(who.length)), end),
+      h('div', { class: 'kt-vis-h' }, ...head, h('span', { class: 'kt-vis-n num' }, num(who.length))),
       who.length ? faces(who) : h('span', { class: 'kt-vis-none' }, empty),
     );
-  let body: (HTMLElement | null)[];
-  if (shown === 'off') body = [];
-  else if (shown === 'all') body = [group([h('b', {}, _('See each other'))], home, _('nobody has home access yet'))];
-  else {
-    const free = home.filter((p) => !o.circles.some((c) => c.id === p.circle));
-    body = [
-      ...o.circles.map((c) => {
-        const dot = h('i', { class: 'kt-vis-dot' });
-        dot.style.background = o.color(c);
-        const edit = o.write
-          ? h(
-              'button',
-              { type: 'button', class: 'knob kt-vis-edit', 'aria-label': fmt('%s: %s', _('Change'), c.name), onclick: () => o.circle(c) },
-              ic('edit'),
-            )
-          : null;
-        return group(
-          [dot, h('b', { title: c.name }, c.name)],
-          o.people.filter((p) => p.circle === c.id),
-          _('nobody yet'),
-          edit,
-        );
-      }),
-      o.write
-        ? h(
-            'button',
-            { type: 'button', class: 'kt-vis-g kt-vis-new', onclick: () => o.circle(null) },
-            ic('plus'),
-            h('span', {}, _('New circle')),
-          )
-        : null,
-      free.length
-        ? h(
-            'div',
-            { class: 'kt-vis-q' },
-            h('span', {}, fmt(_('In no circle: %s. They reach only their own devices.'), count(free.length))),
-            faces(free),
-          )
-        : null,
-    ];
-  }
+  const body = shown === 'all' ? [group([h('b', {}, _('See each other'))], home, _('nobody has home access yet'))] : [];
+  // who an update took something from: people who shared a circle while the server keeps each to their own
+  const mates = o.circles.flatMap((c) => {
+    const m = home.filter((p) => p.circle === c.id);
+    return m.length > 1 ? m : [];
+  });
+  const gone =
+    o.mode === 'own' && shown === 'own' && mates.length
+      ? h(
+          'div',
+          { class: 'kt-vis-q' },
+          h('span', {}, fmt(_('Circles are gone. %s who shared a circle now reach only their own devices.'), count(mates.length))),
+          faces(mates),
+          o.write
+            ? h(
+                'button',
+                { type: 'button', class: 'knob kt-vis-edit', 'aria-label': _('Remove the old circles'), onclick: () => o.forget() },
+                ic('trash'),
+              )
+            : null,
+        )
+      : null;
   return h(
     'div',
     { class: 'kt-vis' },
@@ -124,8 +104,8 @@ export function visibility(o: Visibility): HTMLElement {
       o.next ? `${fmt(_('Not applied yet. Now: %s'), label(o.mode))} ` : null,
       meaning(shown),
     ),
-    body.some(Boolean) ? h('div', { class: 'kt-vis-grid' }, ...body.filter((x) => x && !x.classList.contains('kt-vis-q'))) : null,
-    ...body.filter((x) => x?.classList.contains('kt-vis-q')),
+    body.length ? h('div', { class: 'kt-vis-grid' }, ...body) : null,
+    gone,
     net.length && shown !== 'off'
       ? h('p', { class: 'kt-vis-foot' }, fmt(_('%s with internet only see nobody under any rule.'), count(net.length)))
       : null,

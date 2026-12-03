@@ -105,18 +105,3 @@ func (r *Resolver) Addresses(host string) []string {
 	r.mu.Unlock()
 	return ips
 }
-
-// HostIP is the address to give an app that takes no name for the server: IPv4 first, as a phone on mobile
-// data may have no IPv6. "" when the name does not resolve.
-func (r *Resolver) HostIP(host string) string {
-	ips := r.Addresses(host)
-	for _, ip := range ips {
-		if net.ParseIP(ip).To4() != nil {
-			return ip
-		}
-	}
-	if len(ips) > 0 {
-		return ips[0]
-	}
-	return ""
-}

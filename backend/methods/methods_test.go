@@ -153,20 +153,18 @@ func TestServiceLogAndBackups(t *testing.T) {
 }
 
 func TestDeviceConfig(t *testing.T) {
-	d := Deps{World: world, HostIP: func(string) string { return "203.0.113.7" }}
+	d := Deps{World: world}
 	if res := ask(t, d, "device_config", map[string]any{"id": "nothing"}); res["error"] != "Unknown device." {
 		t.Fatalf("an unknown device: %v", res)
 	}
 	res := ask(t, d, "device_config", map[string]any{"id": "phone"})
 	am, _ := res["amnezia"].(map[string]any)
-	if res["conf"] == nil || am == nil || am["host_ip"] != "203.0.113.7" {
+	if res["conf"] == nil || am == nil || am["host"] == nil {
 		t.Fatalf("a phone's configuration: %v", res)
 	}
-	w := world()
-	w.M.Devices["phone"].Kind = "computer"
-	res = ask(t, Deps{World: func() *view.World { return w }, HostIP: d.HostIP}, "device_config", map[string]any{"id": "phone"})
-	if _, has := res["amnezia"].(map[string]any)["host_ip"]; has {
-		t.Fatal("a computer was given the server's IP")
+	// the server is named as the settings name it: no app is handed an address looked up here in its place
+	if _, has := am["host_ip"]; has {
+		t.Fatal("the server's name was looked up for the device")
 	}
 }
 
